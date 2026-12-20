@@ -3,7 +3,7 @@ const entry=new URL('./?app=3',app).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 const c=await caches.open(cacheName)
 const res=await fetch(entry,{cache:'no-store'})
-if(!res.ok||!(await res.clone().text()).includes('content="5.1.0"'))throw Error('Missing app shell')
+if(!res.ok||!(await res.clone().text()).includes('content="5.1.1"'))throw Error('Missing app shell')
 await c.put(app,res);await c.addAll(['./pdf-5.1.js','./aparat-192.png','./manifest.webmanifest','./asiarnia-192.png','./asiarnia-512.png','./favicon.png?v=2'])
 await self.skipWaiting()
 })()))

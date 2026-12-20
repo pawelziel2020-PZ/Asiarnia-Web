@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.1.0"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.1.1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -74,9 +74,9 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 .propCard.selectable .propActions{display:none}
 @container(max-width:205px){.propActions{padding:0 6px 9px;gap:4px}.propActions .tag{font-size:14px;padding:4px 6px}.boxLabel svg{display:none}}
 @container(max-width:159px){.propActions .boxLabel{text-align:center;flex:1;justify-content:center}.boxLabel span{max-width:46px}.propActions .quickTake{padding-inline:5px}}
-.boxGrid .card[hidden]{display:none}.returnAll{background:var(--burgundy);color:white;border-color:var(--burgundy)}.boxFilter{max-width:100%}.boxFilter button{white-space:nowrap}@media(max-width:520px){.availability.boxFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.boxFilter button{padding-inline:4px;white-space:normal}}@media print{.boxGrid .card[hidden]{display:none}}@media screen and (min-width:721px){#tabs::after{content:"";position:absolute;inset:100% 0 auto;height:9px;pointer-events:none;background:linear-gradient(#0000000e,transparent);opacity:0}#tabs.pinned::after{opacity:1}}@media screen and (min-width:721px) and (prefers-reduced-motion:no-preference){#tabs::after{transition:opacity 160ms ease-out}}#brand{font-family:"Segoe UI Light","Segoe UI",Roboto,system-ui,sans-serif;font-weight:300;letter-spacing:-.025em;font-size:clamp(29px,3vw,34px);line-height:1.15}#photoState{font-size:16px;color:#444}dialog img:not(.logo){aspect-ratio:auto;object-fit:contain}</style>
+.boxGrid .card[hidden]{display:none}.returnAll{background:var(--burgundy);color:white;border-color:var(--burgundy)}.boxFilter{max-width:100%}.boxFilter button{white-space:nowrap}@media(max-width:520px){.availability.boxFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.boxFilter button{padding-inline:4px;white-space:normal}}@media print{.boxGrid .card[hidden]{display:none}}@media screen and (min-width:721px){#tabs::after{content:"";position:absolute;inset:100% 0 auto;height:9px;pointer-events:none;background:linear-gradient(#0000000e,transparent);opacity:0}#tabs.pinned::after{opacity:1}}@media screen and (min-width:721px) and (prefers-reduced-motion:no-preference){#tabs::after{transition:opacity 160ms ease-out}}#sync[data-tone]::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--statusDot)}#sync[data-tone=green]{--statusDot:#21844d}#sync[data-tone=orange]{--statusDot:#dc760e}#sync[data-tone=blue]{--statusDot:#2873c2}#sync[data-tone=red]{--statusDot:#c72e32}#brand{font-family:"Segoe UI Light","Segoe UI",Roboto,system-ui,sans-serif;font-weight:300;letter-spacing:-.025em;font-size:clamp(29px,3vw,34px);line-height:1.15}#photoState{font-size:16px;color:#444}dialog img:not(.logo){aspect-ratio:auto;object-fit:contain}</style>
 <header><div class="headerInner"><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
-<main><nav id=tabs></nav><div id=sync role=status>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
+<main><nav id=tabs></nav><div id=sync role=status data-tone=blue>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
 	if(typeof exports === 'object' && typeof module === 'object')
 		module.exports = factory();
@@ -12776,7 +12776,7 @@ const titles=['Rekwizyty','Kartony','Poza kartonem','Tagi','Sesje','Więcej'],sy
 function demo(){return {demo:true,items:['Miś pluszowy','Bukiet tulipanów','Konik na biegunach','Świeca','Koszyk','Balony','Latarnia','Zegar','Gitara','Roślina','Prezent','Piłka'].map((name,i)=>({name,id:i+1,emoji:Array.from('🧸💐🎠🕯🧺🎈🏮⏰🎸🪴🎁⚽')[i],box:num([1,2,1,3,2,4,3,3,4,2,4,1][i]),out:i===4,tags:i%3===0?['Vintage']:['Wiosna'],sessions:i<5?['Sesja rodzinna']:[]}))}}
 const client=supabase.createClient(CONFIG.url,CONFIG.key)
 let revision=-1,reading=false,owner=''
-function statusText(t){$('sync').textContent=t}
+function statusText(t){const a=$('sync');delete a.dataset.tone;a.textContent=t}
 function login(create=new URLSearchParams(location.search).has('start'),address=''){
 statusText('');tabs.innerHTML=''
 $('qr').style.display=$('plus').style.display='none'
@@ -12840,13 +12840,39 @@ async function commit5(state,remote,n){
  stamp=token;d=state;base=remote;changes=n;revision=remote.rev
 }
 function adopt(s){stamp=s.stamp;d=s.d;base=s.base;changes=s.changes;revision=base.rev;conflict=null}
+let syncProgress=null
+function syncPlan(state,remote){
+ const old=byId(remote),ids=new Set(state.items.map(x=>x.id))
+ const edits=state.items.filter(x=>!x.photo||!same5(x,old.get(x.id)))
+ const removed=remote.items.filter(x=>!ids.has(x.id)).map(x=>x.id)
+ const boxesChanged=!same5(state.boxes,remote.boxes)
+ return {edits,removed,boxesChanged,total:edits.length+removed.length||Number(boxesChanged)}
+}
 function say(){
  if(!owner)return
- let a=$('sync')
- a.textContent=conflict?'Zmiany na dwóch urządzeniach • Porównaj':(!navigator.onLine?'Bez internetu':failed?'Brak synchronizacji • Ponów':uploading?'Synchronizowanie…':changes?'Zapisano na urządzeniu':revision<0?'Łączenie…':'Zsynchronizowano')+(changes?' • Do wysłania: '+changes:'')
+ const a=$('sync')
+ let tone='green',message='Zsynchronizowano'
+ if(conflict){tone='red';message='Zmiany na dwóch urządzeniach · Porównaj'}
+ else if(!navigator.onLine||failed||changes&&!uploading){
+ const n=changes?syncPlan(d,base).total:0
+ const word=n===1?'zmiana':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'zmiany':'zmian'
+ const offline=!navigator.onLine
+ tone=offline||!failed?'orange':'red'
+ message=offline?'Bez internetu':failed?'Nie udało się zsynchronizować':'Zapisano na urządzeniu'
+ if(n)message+=' · '+n+' '+word+' do wysłania'
+ if(tone==='red')message+=' · Ponów'
+ }else if(uploading||revision<0){
+ tone='blue'
+ message=uploading?'Synchronizowanie':'Łączenie…'
+ if(uploading&&syncProgress?.total)message+=' · '+syncProgress.done+' z '+syncProgress.total
+ }
+ if(a.textContent!==message)a.textContent=message
+ a.dataset.tone=tone
  a.onclick=()=>conflict?resolve5():refresh();a.tabIndex=0;a.onkeydown=e=>{if(e.key==='Enter')a.click()}
- a.style.cursor='pointer';a.style.color=failed||conflict?'#850505':''
+ a.style.cursor='pointer';a.style.color=tone==='red'?'#850505':''
 }
+
+
 const urlData=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})
 function jpeg(s){if(!s?.startsWith('data:image/jpeg;base64,'))throw Error('jpeg');return new Blob([fflate.strToU8(atob(s.split(',')[1]),true)],{type:'image/jpeg'})}
 const path5=(id,type)=>owner+'/'+id+'/'+type+'.jpg'
@@ -13002,12 +13028,11 @@ async function refresh(){
  await minis()
  if(!changes&&!d.items.some(x=>!x.photo))return
  if(busy||modal.open)return
- uploading=true;say()
- const snapshot=d,old=base,mark=stamp,prior=byId(old),known=new Set(old.items.map(x=>x.photo).filter(Boolean))
- const items=snapshot.items.map(x=>({...x})),ids=new Set(items.map(x=>x.id))
- const removed=old.items.filter(x=>!ids.has(x.id)).map(x=>x.id)
- const edits=items.filter(x=>!x.photo||!same5(x,prior.get(x.id)))
- let done=0
+
+ const snapshot=d,old=base,mark=stamp,known=new Set(old.items.map(x=>x.photo).filter(Boolean))
+ const items=snapshot.items.map(x=>({...x}))
+ const {edits,removed,total,boxesChanged}=syncPlan({items,boxes:snapshot.boxes},old)
+ uploading=true;syncProgress={done:0,total};say()
  await pool5(edits.filter(x=>!known.has(x.photo)),async x=>{
  if(!x.photo){
  const blob=jpeg(await legacyPhoto(x))
@@ -13017,16 +13042,17 @@ async function refresh(){
  delete x.thumb
  }
  await send5(x.photo)
- statusText('Sprawdzono zdjęć: '+(++done)+' / '+edits.filter(z=>!known.has(z.photo)).length)
+ syncProgress.done=Math.min(syncProgress.done+1,total-1);say()
  })
  if((await local('state')).stamp!==stamp||busy||modal.open||mark!==stamp)return
  busy=true
  try{
  let rev=old.rev
- if(edits.length||removed.length||!same5(snapshot.boxes,old.boxes)){
+ if(edits.length||removed.length||boxesChanged){
  let {data,error}=await client.rpc('asiarnia_v5',{expected:old.rev,edits,removed,numbers:snapshot.boxes})
  if(error)throw error
  rev=data
+ syncProgress.done=total;say()
  }
  const next={items,boxes:snapshot.boxes}
  await commit5(next,{...next,rev},0)
@@ -13039,7 +13065,7 @@ async function refresh(){
  }finally{busy=false}
  failed=false
  }catch(e){failed=true;console.warn('Synchronizacja',e.code||e.message)}
- finally{reading=false;uploading=false;say()}
+ finally{reading=false;uploading=false;syncProgress=null;say()}
 }
 async function begin(user){
  if(!user)return login()
@@ -13324,7 +13350,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.1.0 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.1.1 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
 page.innerHTML+='<div class=search>'+icon('Search')+'<input id=query placeholder="Szukaj nazwy lub numeru kartonu"></div><div class="moveRow"><small id=count></small><div id=moveBar></div></div><div id=cards class=grid></div>'
@@ -13605,7 +13631,7 @@ async function decodeQR(f){try{let c=await resize(f,1400),r=jsQR(c.getContext('2
 zip.configure({useWebWorkers:false,useCompressionStream:true})
 function meter5(label,n,total){
  const pct=Math.round(100*n/Math.max(1,total))
- $('sync').innerHTML=label+' · '+n+' / '+total+' · '+pct+'% <progress max="100" value="'+pct+'" style="max-width:100%"></progress>'
+ $('sync').dataset.tone='blue';$('sync').innerHTML=label+' · '+n+' / '+total+' · '+pct+'% <progress max="100" value="'+pct+'" style="max-width:100%"></progress>'
 }
 async function memory5(){
  if(!$('usage5'))return
