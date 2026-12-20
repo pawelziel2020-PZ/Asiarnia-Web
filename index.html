@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.2.1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.2.2"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -124,6 +124,15 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 .propDots{display:inline-flex;align-items:center;gap:4px;flex:none;position:relative;z-index:1;align-self:flex-start;margin-top:.32em}
 .propDots .swatch{width:11px;height:11px;box-shadow:inset 0 0 0 1px #0003}
 @container(max-width:185px){.propDots{gap:3px}.propDots .swatch{width:9px;height:9px}.propTitle{gap:4px}}
+
+.propCard>.info{text-align:left}
+.propTitle .propDots{gap:0;margin:-2px -5px 0 0}
+.propDots .colorJump{padding:0;min-height:26px;width:24px;border:0;border-radius:50%;background:none}
+.propDots .colorJump:hover{box-shadow:none;background:#eee}
+.propDots .colorJump:focus-visible{outline:2px solid #383838}
+.propCard.selectable .propDots{display:none}
+.propMain .propLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container(max-width:185px){.propTitle{flex-wrap:wrap}.propTitle .propDots{margin:-3px -4px -3px auto}}
 </style>
 <header><div class="headerInner"><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
 <main><nav id=tabs></nav><div id=sync role=status data-tone=blue>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
@@ -12835,9 +12844,37 @@ const colorsOf=x=>validColors(x.colors)?x.colors:[]
 const colorFields=x=>validColors(x.colors)?{colors:x.colors,manualColors:x.manualColors===true,colorVersion:x.colorVersion===2?2:1}:{}
 const colorsReady=x=>validColors(x.colors)&&(x.manualColors===true||x.colorVersion===2)
 function propTitle(x){
- const list=colorsOf(x)
- return '<span class="propTitle"><span class="propName">'+esc(x.name)+'</span>'+(list.length?'<span class="propDots" role="img" aria-label="Kolory: '+list.join(', ')+'" title="'+list.join(', ')+'">'+list.map(swatch).join('')+'</span>':'')+'</span>'
+ const dots=colorsOf(x).map(c=>'<button type="button" class="colorJump" title="'+c+'" aria-label="Pokaż wszystkie rekwizyty · '+c+'" onclick="findColors([this.title])">'+swatch(c)+'</button>').join('')
+ return '<span class="propTitle"><span class="propName">'+esc(x.name)+'</span>'+(dots?'<span class="propDots">'+dots+'</span>':'')+'</span>'
 }
+function findColors(colors){
+ selectedColors=colors.slice();paletteOpen=false;inBoxesOnly=false
+ if($('query'))$('query').value=''
+ go(0,'',true)
+}
+function groupSearch(items,key,initial){
+ const label=p===3?'tagu':'sesji'
+ page.insertAdjacentHTML('beforeend','<div class="search">'+icon('Search')+'<input id="query" placeholder="Szukaj '+label+', rekwizytu lub numeru kartonu"></div><div class="grid boxGrid" id="groupCards"></div>')
+ setupColorFilter()
+ const input=$('query'),grid=$('groupCards')
+ input.value=initial
+ input.oninput=()=>{
+ const q=input.value.trim().toLowerCase()
+ const buckets=new Map(groups.map(g=>[g,[]]))
+ for(const x of colorResults(items)){
+ const matches=[x.name,x.box,...colorsOf(x),...(p===3?x.sessions:x.tags)].join(' ').toLowerCase().includes(q)
+ for(const g of new Set(x[key]))if(matches||g.toLowerCase().includes(q))buckets.get(g).push(x)
+ }
+ grid.innerHTML=groups.map((g,i)=>{
+ const b=buckets.get(g)
+ if(!b.length)return ''
+ return btn(pic(b[0])+'<div class=info>'+esc(g)+'<br><small>Rekwizyty • '+b.length+'</small></div>','go(p,groups['+i+'])','card')
+ }).join('')||'<p>'+(groups.length?'Brak wyników.':'W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+label+'.')+'</p>'
+ }
+ input.oninput()
+}
+
+
 function classifyColor(r,g,b){
  const high=Math.max(r,g,b),low=Math.min(r,g,b),diff=high-low,s=diff/(high||1),l=(high+low)/2
  if(high<42||l<43&&s<.32)return 'Czarny'
@@ -12946,18 +12983,18 @@ function colorChoices(el,chosen,update,limit=16){
  }
 }
 function setupColorFilter(){
- if(p!==0)return
+ if(![0,2,3,4].includes(p))return
  page.querySelector('.search').insertAdjacentHTML('afterend','<section class="colorFilter"><div class="colorHead"><button id="colorToggle" aria-controls="colorOptions"></button><button id="colorClear">Wyczyść kolory</button></div><div id="colorOptions"><div class="palette" role="group" aria-label="Filtr kolorów"></div><small>Wystarczy jeden z wybranych kolorów. Najlepsze dopasowania są na początku.</small></div></section>')
  const toggle=$('colorToggle'),clear=$('colorClear'),panel=$('colorOptions')
  function paint(){
  toggle.setAttribute('aria-expanded',String(paletteOpen))
- toggle.innerHTML='Kolor'+(selectedColors.length?' ('+selectedColors.length+')':'')+'<span class="samples">'+selectedColors.slice(0,4).map(swatch).join('')+'</span><span aria-hidden="true">'+(paletteOpen?'⌃':'⌄')+'</span>'
+ toggle.innerHTML='Kolory'+(selectedColors.length?' ('+selectedColors.length+')':'')+'<span class="samples">'+selectedColors.slice(0,4).map(swatch).join('')+'</span><span aria-hidden="true">'+(paletteOpen?'⌃':'⌄')+'</span>'
  clear.hidden=!selectedColors.length;panel.hidden=!paletteOpen
  colorChoices(panel.firstElementChild,selectedColors,change)
  }
  function change(next){
  selectedColors=next;paint()
- if($('moveBar').querySelector('small'))window.cancelPicking()
+ if($('moveBar')?.querySelector('small'))window.cancelPicking()
  else query.oninput()
  }
  toggle.onclick=()=>{paletteOpen=!paletteOpen;paint()}
@@ -12965,7 +13002,7 @@ function setupColorFilter(){
  paint()
 }
 function colorResults(rows){
- if(p!==0||!selectedColors.length)return rows
+ if(p===1||!selectedColors.length)return rows
  const hits=rows.map(x=>({x,n:colorsOf(x).filter(c=>selectedColors.includes(c)).length}))
  return hits.filter(v=>v.n).sort((a,b)=>b.n-a.n).map(v=>v.x)
 }
@@ -12986,9 +13023,7 @@ function colorEditor(x){
  root.querySelector('.similar').onclick=()=>{
  if(!chosen.length)return
  if((!same5(chosen,colorsOf(x))||itemName.value!==x.name||collections.value!==x.tags.join(', ')||plans.value!==x.sessions.join(', '))&&!confirm('Przejść do wyszukiwania bez zapisywania zmian?'))return
- selectedColors=chosen.slice();paletteOpen=false;inBoxesOnly=false
- if($('query'))$('query').value=''
- go(0)
+ findColors(chosen)
  }
  paint()
  return ()=>validColors(chosen)?{colors:chosen,manualColors:manual,colorVersion:2}:colorsOf(x).length?null:{}
@@ -13462,7 +13497,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden){clo
 window.addEventListener('scroll',positionMenu,{passive:true})
 window.addEventListener('resize',positionMenu)
 new ResizeObserver(positionMenu).observe(tabs)
-function go(i,f=''){
+function go(i,f='',fromColors=false){if(i!==p&&!fromColors){selectedColors=[];paletteOpen=false}
  const compact=document.body.classList.contains('compact')||tabs.classList.contains('pinned')
  const bar=smallScreen.matches?burger:tabs
  const height=bar.getBoundingClientRect().height
@@ -13492,7 +13527,7 @@ if(confirm('Usunąć pusty karton '+filter+' z listy? Kod QR zacznie działać p
 }
 function propCard(x){
 const action=x.out?btn(icon('PackageOpen')+'Odłóż do '+x.box,'putBack('+x.id+')','tag out quickReturn'):'<span class="tag boxLabel">'+icon('Package')+'<span>Karton '+x.box+'</span></span>'+btn('Wyjmij','takeOut('+x.id+')','tag out quickTake')
-return '<div class="card propCard">'+btn(pic(x)+'<div class="info">'+propTitle(x)+'<span class="tag selectionTag '+(x.out?'out':'')+'">'+icon(x.out?'PackageOpen':'Package')+(x.out?'Poza • ':'Karton ')+x.box+'</span></div>','detail('+x.id+')','propMain')+'<div class="propActions">'+action+'</div></div>'
+return '<div class="card propCard">'+btn(pic(x)+'<span class=propLabel>'+esc(x.name)+'</span>','detail('+x.id+')','propMain')+'<div class="info">'+propTitle(x)+'<span class="tag selectionTag '+(x.out?'out':'')+'">'+icon(x.out?'PackageOpen':'Package')+(x.out?'Poza • ':'Karton ')+x.box+'</span></div><div class="propActions">'+action+'</div></div>'
 }
 function takeOut(id){
 if(busy)return
@@ -13610,7 +13645,7 @@ try{localStorage.setItem('grASIArnia.motion',enabled?'on':'off')}catch{}
 }
 try{document.body.classList.toggle('stillCards',localStorage.getItem('grASIArnia.motion')==='off')}catch{}
 function render(){
-const searchBefore=page.dataset.view===JSON.stringify([p,filter])?($('query')?.value||''):'';page.dataset.view=JSON.stringify([p,filter])
+const searchBefore=(page.dataset.view===JSON.stringify([p,filter])||([3,4].includes(p)&&JSON.parse(page.dataset.view||'[]')[0]===p))?($('query')?.value||''):'';page.dataset.view=JSON.stringify([p,filter])
 if(!tabs.childElementCount)tabs.innerHTML=titles.map((t,i)=>btn(icon(symbols[i])+t,'go('+i+')')).join('')
 if(!tabs.querySelector('.quickActions'))quickActions(tabs)
 Array.from(tabs.querySelectorAll(':scope > button')).forEach((tab,i)=>{
@@ -13626,11 +13661,12 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.2.1 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.2.2 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
+if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
 page.innerHTML+='<div class=search>'+icon('Search')+'<input id=query placeholder="Szukaj nazwy lub numeru kartonu"></div><div class="moveRow"><small id=count></small><div id=moveBar></div></div><div id=cards class=grid></div>'
-const mark=enablePicking(a);if(!a.length)$('moveBar').hidden=true;function draw(){let b=a.filter(x=>(p!==0||!inBoxesOnly||!x.out)&&[x.name,x.box,...x.tags,...x.sessions,...colorsOf(x)].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));b=colorResults(b);$('count').textContent='Rekwizyty • '+b.length+(p===4?'   /   Do zabrania • '+b.filter(x=>!x.out).length:'');cards.innerHTML=b.map(propCard).join('')||'<p>'+(p===2?'Wszystko na miejscu.':'Brak zdjęć.')+'</p>';mark(b)}
+const mark=enablePicking(a);if(!a.length)$('moveBar').hidden=true;function draw(){let b=a.filter(x=>(p!==0||!inBoxesOnly||!x.out)&&[x.name,x.box,...x.tags,...x.sessions,...colorsOf(x)].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));b=colorResults(b);$('count').textContent='Rekwizyty • '+b.length+(p===4?'   /   Do zabrania • '+b.filter(x=>!x.out).length:'');cards.innerHTML=b.map(propCard).join('')||'<p>'+(p===2&&!a.length?'Wszystko na miejscu.':a.length?'Brak wyników.':'Brak zdjęć.')+'</p>';mark(b)}
 availability();setupColorFilter();query.value=searchBefore;query.oninput=draw;draw()
 }
 function startOwn(){if(confirm('Usunąć przykłady i rozpocząć pusty katalog?')){p=0;filter='';save({items:[]})}}
