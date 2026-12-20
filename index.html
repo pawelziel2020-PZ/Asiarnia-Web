@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.3.0"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.4.0"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -137,6 +137,12 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 .propCard.selectable .propDots{display:none}
 .propMain .propLabel{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @container(max-width:185px){.propTitle{flex-wrap:wrap}.propTitle .propDots{margin:-3px -4px -3px auto}}
+
+.analysisPanel{margin-top:20px;padding:16px;border:1px solid #ddd;border-radius:16px;background:#fff}
+.analysisPanel h2{margin:0}
+#analysisProgress{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:12;padding:12px 18px;font-size:16px;border-radius:15px;color:white;background:#383838;box-shadow:0 3px 14px #0002;width:max-content;max-width:92vw;pointer-events:none}
+.samplePreview{gap:4px}
+@media print{#analysisProgress{display:none}}
 </style>
 <header><div class="headerInner"><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
 <main><nav id=tabs></nav><div id=sync role=status data-tone=blue>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
@@ -12850,8 +12856,8 @@ function paletteOf(state){
 }
 const validColors=list=>Array.isArray(list)&&list.length>0&&list.length<=3&&new Set(list).size===list.length&&list.every(validSample)
 const colorsOf=x=>validColors(x.colors)?x.colors:[]
-const colorFields=x=>validColors(x.colors)?{colors:x.colors,manualColors:x.manualColors===true,colorVersion:x.colorVersion===2?2:1}:{}
-const colorsReady=x=>validColors(x.colors)&&(x.manualColors===true||x.colorVersion===2)
+const colorFields=x=>validColors(x.colors)?{colors:x.colors,manualColors:x.manualColors===true,colorVersion:x.colorVersion===3?3:2,colorKey:typeof x.colorKey==='string'?x.colorKey.slice(0,350):''}:{}
+const colorsReady=(x,options=paletteOf(d))=>validColors(x.colors)&&(x.manualColors===true||x.colorVersion===3&&x.colorKey===paletteKey(options))
 function propTitle(x){
  const dots=colorsOf(x).map(c=>'<button type="button" class="colorJump" title="'+c+'" aria-label="Pokaż wszystkie rekwizyty · '+c+'" onclick="findColors([this.title])">'+swatch(c)+'</button>').join('')
  return '<span class="propTitle"><span class="propName">'+esc(x.name)+'</span>'+(dots?'<span class="propDots">'+dots+'</span>':'')+'</span>'
@@ -12884,33 +12890,97 @@ function groupSearch(items,key,initial){
 }
 
 
-function classifyColor(r,g,b){
- const high=Math.max(r,g,b),low=Math.min(r,g,b),diff=high-low,s=diff/(high||1),l=(high+low)/2
- if(high<42||l<43&&s<.32)return 'Czarny'
- if(diff<13||s<.105){
- if(l>=221)return 'Biały'
- if(l>=157&&b>=r-3)return 'Srebrny'
- return 'Szary'
- }
- const h=(360+60*(high===r?(g-b)/diff:high===g?2+(b-r)/diff:4+(r-g)/diff))%360
- if(h>=335||h<15){
- if(high<154)return 'Bordowy'
- return low>120||h>=335&&h<347?'Różowy':'Czerwony'
- }
- if(h<66){
- if(low>=120&&s<.48)return 'Beżowy'
- if(high<153||h<36&&high<188)return 'Brązowy'
- if(h<37)return 'Pomarańczowy'
- if(high<225&&h<53&&s>.4)return 'Złoty'
- return 'Żółty'
- }
- if(h<161)return 'Zielony'
- if(h<192)return 'Turkusowy'
- if(h<256)return 'Niebieski'
- if(h<308||high<135)return 'Fioletowy'
- return high<155?'Bordowy':'Różowy'
+// sRGB -> CIELAB, D65 reference white.
+function rgbLab(r,g,b){
+ const linear=v=>(v/=255,v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+ r=linear(r);g=linear(g);b=linear(b)
+ const f=t=>t>216/24389?Math.cbrt(t):(24389/27*t+16)/116
+ const x=f((.4124564*r+.3575761*g+.1804375*b)/.95047)
+ const y=f(.2126729*r+.7151522*g+.072175*b)
+ const z=f((.0193339*r+.119192*g+.9503041*b)/1.08883)
+ return [116*y-16,500*(x-y),200*(y-z)]
 }
-async function extractColors(src){
+function hexLab(hex){
+ const n=parseInt(hex.slice(1),16)
+ return rgbLab(n>>16,n>>8&255,n&255)
+}
+// CIEDE2000, kL = kC = kH = 1. Angles in degrees.
+function deltaE00([l1,a1,b1],[l2,a2,b2]){
+ const rad=Math.PI/180,cos=x=>Math.cos(x*rad)
+ const ratio=c=>Math.sqrt(c**7/(c**7+25**7))
+ const g=(1-ratio((Math.hypot(a1,b1)+Math.hypot(a2,b2))/2))/2
+ a1*=1+g;a2*=1+g
+ const c1=Math.hypot(a1,b1),c2=Math.hypot(a2,b2)
+ const hue=(a,b)=>(Math.atan2(b,a)/rad+360)%360
+ const h1=hue(a1,b1),h2=hue(a2,b2)
+ const zero=c1*c2===0
+ let dh=zero?0:h2-h1
+ if(dh>180)dh-=360
+ if(dh< -180)dh+=360
+ const sum=h1+h2
+ const h=zero?sum:Math.abs(h1-h2)<=180?sum/2:(sum+(sum<360?360:-360))/2
+ const t=1-.17*cos(h-30)+.24*cos(2*h)+.32*cos(3*h+6)-.2*cos(4*h-63)
+ const c=(c1+c2)/2,u=((l1+l2)/2-50)**2
+ const dl=(l2-l1)/(1+.015*u/Math.sqrt(20+u))
+ const dc=(c2-c1)/(1+.045*c)
+ const dH=2*Math.sqrt(c1*c2)*Math.sin(rad*dh/2)/(1+.015*c*t)
+ const rt=-2*ratio(c)*Math.sin(60*rad*Math.exp(-(((h-275)/25)**2)))
+ return Math.sqrt(dl*dl+dc*dc+dH*dH+rt*dc*dH)
+}
+function makeMatcher(entries){
+ const swatches=entries.map(([key,hex])=>[key,hexLab(hex)])
+ const neutral=new Set(swatches.filter(([,v])=>v[0]>45&&Math.hypot(v[1],v[2])<10).map(([key])=>key))
+ const cache=new Map()
+ function nearest(r,g,b){
+ const id=r*65536+g*256+b
+ const found=cache.get(id)
+ if(found)return found
+ const lab=rgbLab(r,g,b)
+ let best=Infinity,match
+ for(const [key,target] of swatches){
+ const diff=deltaE00(lab,target)
+ if(diff<best){best=diff;match=key}
+ }
+ if(cache.size>=100000)cache.clear()
+ cache.set(id,match)
+ return match
+ }
+ return {nearest,neutral}
+}
+
+
+const colorHex=c=>colorPalette.get(c)||c
+const paletteKey=options=>'lab1:'+options.join('|')
+let colorWorker,workerFailed=false,jobId=0
+const jobs=new Map()
+function stopColorWorker(){
+ workerFailed=true
+ colorWorker?.terminate()
+ for(const job of jobs.values())job.reject(Error('worker'))
+ jobs.clear()
+}
+async function classifyPixels(pixels,options){
+ const entries=options.map(k=>[k,colorHex(k)])
+ if(!workerFailed&&window.Worker)try{
+ if(!colorWorker){
+ const code=[rgbLab,hexLab,deltaE00,makeMatcher,rankPixels].map(f=>f.toString()).join('\n')+
+ '\nlet prev,matcher;onmessage=({data:{id,pixels,entries}})=>{const key=JSON.stringify(entries);if(prev!==key){matcher=makeMatcher(entries);prev=key}postMessage({id,colors:rankPixels(pixels,matcher)})}'
+ const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}))
+ try{colorWorker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+ colorWorker.onerror=stopColorWorker
+ colorWorker.onmessage=({data})=>{jobs.get(data.id)?.resolve(data.colors);jobs.delete(data.id)}
+ }
+ return await new Promise((resolve,reject)=>{
+ const id=++jobId
+ jobs.set(id,{resolve,reject});colorWorker.postMessage({id,pixels,entries})
+ })
+ }catch{stopColorWorker()}
+ await new Promise(ok=>setTimeout(ok,0))
+ return rankPixels(pixels,makeMatcher(entries))
+}
+
+
+async function extractColors(src,options=paletteOf(d)){
  const im=new Image();im.src=src;await im.decode()
  const canvas=document.createElement('canvas'),size=64
  canvas.width=canvas.height=size
@@ -12918,14 +12988,19 @@ async function extractColors(src){
  const side=Math.min(im.naturalWidth,im.naturalHeight)
  ctx.drawImage(im,(im.naturalWidth-side)/2,(im.naturalHeight-side)/2,side,side,0,0,size,size)
  const pixels=ctx.getImageData(0,0,size,size).data
+ return classifyPixels(pixels,options)
+}
+function rankPixels(pixels,matcher){
+ const size=64
  const bins=new Map(),labels=new Array(size*size)
  let area=0,edge=0
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
  const i=4*(y*size+x),r=pixels[i],g=pixels[i+1],b=pixels[i+2]
  if(pixels[i+3]<128)continue
- const key=classifyColor(r,g,b),dx=(x-31.5)/32,dy=(y-31.5)/32
+ const dx=(x-31.5)/32,dy=(y-31.5)/32
  const radius2=dx*dx+dy*dy
  if(radius2>1)continue
+ const key=matcher.nearest(r,g,b)
  labels[y*size+x]=key
  const bin=bins.get(key)||{key,weight:0,border:0,solid:0}
  const weight=.035+Math.exp(-4.6*radius2)
@@ -12939,7 +13014,7 @@ async function extractColors(src){
  if(k&&labels[i-1]===k&&labels[i+1]===k&&labels[i-size]===k&&labels[i+size]===k)bins.get(k).solid++
  }
  // The outer annulus estimates the backdrop, including mixed whites and greys.
- const neutral=key=>['Biały','Szary','Srebrny'].includes(key)
+ const neutral=key=>matcher.neutral.has(key)
  const rim=[...bins.values()].reduce((n,v)=>n+(neutral(v.key)?v.border:0),0)/(edge||1)
  const ranked=[...bins.values()].map(v=>{
  const fraction=v.border/(edge||1)
@@ -12950,29 +13025,80 @@ async function extractColors(src){
  }).sort((a,b)=>b.score-a.score)
  return ranked.filter((v,i)=>!i||v.solid>=4&&v.weight>=area*.04&&v.score>=ranked[0].score*.14).slice(0,3).map(v=>v.key)
 }
-async function colorize(x){
+async function colorize(x,options=paletteOf(d),force=false){
  const src=x.thumb||photos.get(x.photo)
- if(!src||colorsReady(x))return x
+ if(!src||x.manualColors||!force&&colorsReady(x,options))return x
  try{
- const colors=await extractColors(src)
- return validColors(colors)?{...x,colors,manualColors:false,colorVersion:2}:x
+ const colors=await extractColors(src,options)
+ return validColors(colors)?{...x,colors,manualColors:false,colorVersion:3,colorKey:paletteKey(options)}:x
  }catch{return x}
 }
-async function indexColors(){
- if(!d||busy||modal.open||conflict||revision<0)return
- const before=stamp,items=d.items.slice()
- let count=0
- for(let i=0;i<items.length;i++){
- if(colorsReady(items[i]))continue
- if(busy||modal.open||stamp!==before)return
- const next=await colorize(items[i])
- if(next!==items[i]){items[i]=next;count++}
- if(i%25===24)await new Promise(ok=>setTimeout(ok,0))
+let forceAnalysis=false,analysisRunning=false,analysisTimer
+function analysisText(text,end=false){
+ let el=$('analysisProgress')
+ if(!el){
+ el=document.createElement('div');el.id='analysisProgress';el.setAttribute('role','status')
+ document.body.append(el)
  }
- if(!count||busy||modal.open||stamp!==before)return
+ clearTimeout(analysisTimer)
+ el.hidden=false;el.textContent=text
+ if(end)analysisTimer=setTimeout(()=>{el.hidden=true},5500)
+}
+function runAnalysis(){
+ if(analysisRunning||forceAnalysis)return
+ if(conflict)return alert('Najpierw rozwiąż konflikt synchronizacji.')
+ forceAnalysis=true
+ analysisText('Przygotowuję analizę kolorów…')
+ refresh()
+}
+async function indexColors(){
+ if(!d||busy||modal.open||conflict||revision<0||analysisRunning)return
+ const options=paletteOf(d),force=forceAnalysis,initialOwner=owner
+ const candidates=d.items.filter(x=>!x.manualColors&&(force||!colorsReady(x,options)&&(x.thumb||photos.has(x.photo))))
+ if(!candidates.length){
+ if(force)analysisText('Brak zdjęć z automatycznym przypisaniem kolorów.',true)
+ forceAnalysis=false;return
+ }
+ analysisRunning=true
+ const results=new Map()
+ let done=0,skipped=0
+ const progress=()=>analysisText('Analizowanie kolorów · '+done+' z '+candidates.length)
+ try{
+ progress()
+ for(const x of candidates){
+ if(initialOwner!==owner||!same5(options,paletteOf(d)))return
+ const next=await colorize(x,options,force)
+ if(next===x)skipped++
+ else results.set(x.id,next)
+ done++
+ if(done%4===0||done===candidates.length)progress()
+ }
+ if(initialOwner!==owner||!same5(options,paletteOf(d)))return
+ while((busy||modal.open)&&owner===initialOwner&&!conflict){
+ await new Promise(resolve=>setTimeout(resolve,300))
+ }
+ if(owner!==initialOwner||!same5(options,paletteOf(d)))return
+ if(busy||modal.open||conflict){analysisText('Analiza zostanie wznowiona po zakończeniu edycji.',true);return}
+ let modified=false
+ const items=d.items.map(x=>{
+ const result=results.get(x.id)
+ if(!result||x.manualColors||x.photo!==result.photo)return x
+ const next={...x,...colorFields(result)}
+ if(same5(x,next))return x
+ modified=true
+ return next
+ })
+ if(modified){
  busy=true
  try{await commit5({...d,items},base,changes+1);render();say()}finally{busy=false}
+ }
+ forceAnalysis=false
+ analysisText('Przeanalizowano zdjęć: '+(done-skipped)+(skipped?' · Niedostępne miniatury: '+skipped:''),true)
+ }catch(e){analysisText('Nie udało się zapisać analizy kolorów.',true);throw e}
+ finally{analysisRunning=false;if(initialOwner===owner&&!same5(options,paletteOf(d)))analysisText('Paleta zmieniona. Wznawiam analizę…',true)}
 }
+
+
 let selectedColors=[]
 function swatch(c){
  const hex=colorPalette.get(c)||(/^#[0-9a-f]{6}$/.test(c)?c:'#fff')
@@ -13018,7 +13144,7 @@ function colorResults(rows){
 }
 function colorEditor(x){
  const root=$('itemColors'),get=sel=>root.querySelector(sel)
- let chosen=colorsOf(x),manual=x.manualColors===true,options=paletteOf(d).slice(),removing=false
+ let analyzedKey=x.colorKey||'',chosen=colorsOf(x),manual=x.manualColors===true,options=paletteOf(d).slice(),removing=false
  const picker=get('.picker'),canvas=get('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
  let sample=null
  function paint(){
@@ -13052,7 +13178,7 @@ function colorEditor(x){
  try{await im.decode()}catch{return alert('Zdjęcie jest niedostępne. Pobierz je i spróbuj ponownie.')}
  canvas.width=im.naturalWidth;canvas.height=im.naturalHeight
  ctx.drawImage(im,0,0)
- sample=null;get('.acceptSample').disabled=true;get('.samplePreview').replaceChildren()
+ sample=null;get('.sampleNote').textContent='';get('.acceptSample').disabled=true;get('.samplePreview').replaceChildren()
  picker.hidden=false;picker.scrollIntoView({block:'nearest'})
  }
  canvas.onclick=e=>{
@@ -13062,13 +13188,17 @@ function colorEditor(x){
  const bytes=ctx.getImageData(px,py,1,1).data
  const hex='#'+[...bytes.slice(0,3)].map(v=>v.toString(16).padStart(2,'0')).join('')
  sample=[...colorPalette].find(([,v])=>v===hex)?.[0]||hex
- get('.samplePreview').innerHTML=swatch(sample)
+ const close=closestSample(sample,options)
+ get('.samplePreview').innerHTML=swatch(sample)+(close.distance<3?swatch(close.key):'')
+ get('.sampleNote').textContent=options.includes(sample)?'Ten kolor jest już w palecie.':close.distance<3?'Druga kropka to podobna próbka z palety.':''
  get('.acceptSample').disabled=false
  }
  get('.cancelSample').onclick=()=>picker.hidden=true
  get('.acceptSample').onclick=()=>{
  if(!sample)return
  if(!options.includes(sample)){
+ const close=closestSample(sample,options)
+ if(close.distance<3&&!confirm('Bardzo podobny kolor jest już w palecie. Dodać osobną próbkę?'))return
  if(options.length>=25)return
  options.push(sample)
  }
@@ -13080,7 +13210,7 @@ function colorEditor(x){
  }
  get('.autoColors').onclick=async()=>{
  const src=x.thumb||photos.get(x.photo)
- try{const colors=await extractColors(src);if(!validColors(colors))throw Error();chosen=colors;manual=false;removing=false;paint()}
+ try{const requested=options.slice();const colors=await extractColors(src,requested);analyzedKey=paletteKey(requested);if(!validColors(colors))throw Error();chosen=colors;manual=false;removing=false;paint()}
  catch{alert('Nie udało się odczytać miniatury. Wybierz kolory ręcznie.')}
  }
  get('.similar').onclick=()=>{
@@ -13089,7 +13219,7 @@ function colorEditor(x){
  findColors(chosen)
  }
  paint()
- const read=()=>validColors(chosen)?{colors:chosen,manualColors:manual,colorVersion:2}:colorsOf(x).length?null:{}
+ const read=()=>validColors(chosen)?{colors:chosen,manualColors:manual,colorVersion:3,colorKey:manual?'':analyzedKey}:colorsOf(x).length?null:{}
  read.palette=()=>options
  return read
 }
@@ -13103,7 +13233,7 @@ const colorMarkup=`<section id="itemColors">
 <button type="button" class="newSample">Dodaj nowy kolor</button>
 <div class="picker" hidden>
 <p>Dotknij wybranego miejsca na zdjęciu. Możesz wskazać inny punkt przed dodaniem.</p>
-<canvas aria-label="Próbnik koloru ze zdjęcia"></canvas>
+<canvas aria-label="Próbnik koloru ze zdjęcia"></canvas><small class="sampleNote" role="status"></small>
 <div class="sampleLine"><span class="samplePreview"></span><button type="button" class="acceptSample blue">Dodaj do palety</button><button type="button" class="cancelSample">Anuluj</button></div>
 </div>
 <button type="button" class="removeSample">Usuń próbkę</button>
@@ -13112,6 +13242,16 @@ const colorMarkup=`<section id="itemColors">
 </details><button type="button" class="similar">Znajdź podobne kolory</button></section>`
 
 
+
+function closestSample(sample,options){
+ const input=hexLab(colorHex(sample))
+ let best={distance:Infinity}
+ for(const key of options){
+ const distance=deltaE00(input,hexLab(colorHex(key)))
+ if(distance<best.distance)best={key,distance}
+ }
+ return best
+}
 
 const client=supabase.createClient(CONFIG.url,CONFIG.key)
 let revision=-1,reading=false,owner=''
@@ -13316,12 +13456,19 @@ async function read5(){
  }
  return {items:order5([...map.values()]),boxes:data?.boxes||[],palette:paletteOf(data),rev}
 }
+function autoOnly(previous,current){
+ if(!previous||!current||previous.manualColors||current.manualColors)return false
+ const strip=({colors,manualColors,colorVersion,colorKey,...rest})=>rest
+ return same5(strip(previous),strip(current))
+}
 function merge5(remote,choice){
  const a=byId(base),b=byId(d),c=byId(remote),clashes=[]
  for(const id of new Set([...a.keys(),...b.keys()])){
  const old=a.get(id),mine=b.get(id),other=c.get(id)
  if(same5(old,mine)||same5(other,mine))continue
  if(!same5(old,other)){
+ if(autoOnly(old,mine))continue
+ if(autoOnly(old,other)){if(mine)c.set(id,mine);else c.delete(id);continue}
  clashes.push({mine,other})
  if(choice!=='mine')continue
  }
@@ -13382,7 +13529,12 @@ async function refresh(){
  if(previous&&previous.stamp!==stamp){adopt(previous);render();initial=stamp}
  if(!navigator.onLine){await minis();await indexColors();return}
  const auth=await client.auth.getSession();if(auth.data.session?.user.id!==owner){failed=true;login();owner='';return}
- const remote=await read5();failed=false
+ let remote
+ try{remote=await read5()}catch(e){
+ if(!busy&&!modal.open&&revision>=0){await minis(true);await indexColors()}
+ throw e
+ }
+ failed=false
  if(initial!==stamp||busy||modal.open)return
  if(remote!==base){
  const {state,clashes}=merge5(remote)
@@ -13390,8 +13542,7 @@ async function refresh(){
  busy=true
  try{await commit5(state,remote,changes);render()}finally{busy=false}
  }
- await minis()
- await indexColors()
+ try{await minis()}finally{await indexColors()}
  if(!changes&&!d.items.some(x=>!x.photo))return
  if(busy||modal.open)return
 
@@ -13769,7 +13920,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.3.0 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.4.0 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
@@ -14091,6 +14242,7 @@ async function clear5(){
  await trim5(true);await memory5()
 }
 function panel5(){
+ page.insertAdjacentHTML('beforeend','<section class="analysisPanel"><h2>Kolory</h2><p>Analiza korzysta z miniatur i bieżącej palety. Ręczne przypisania pozostaną bez zmian.</p><button onclick="runAnalysis()">Przeanalizuj ponownie wszystkie zdjęcia</button></section>')
  page.insertAdjacentHTML('beforeend','<section style="margin-top:24px;padding:18px;border:1px solid #ddd;border-radius:16px;background:white"><h2>Pamięć</h2><p id=space5>Zdjęcia w chmurze · wymagany internet</p><p id=usage5>Obliczam…</p><div class=row>'+btn('Wyczyść pamięć zdjęć','clear5()')+btn('Zapisz ZIP w częściach','backup(true)')+'</div><p>Każda część zawiera do 75 zdjęć. Przy wczytywaniu zaznacz wszystkie części razem.</p></section>')
  memory5().catch(()=>{})
 }
@@ -14166,7 +14318,7 @@ async function importZip(files){
  const b=await entry.getData(new zip.BlobWriter('image/jpeg'),{checkSignature:true})
  if(b.size!==entry.uncompressedSize||new DataView(await b.slice(0,2).arrayBuffer()).getUint16(0)!==65496)throw Error()
  const id=crypto.randomUUID();staged.push(id)
- x.photo=await pair5(b,null,id);items.push(await colorize(x));meter5('Weryfikacja kopii',items.length,groups.length)
+ x.photo=await pair5(b,null,id);items.push(await colorize(x,paletteOf(meta.palette?meta:d)));meter5('Weryfikacja kopii',items.length,groups.length)
  }
  const state={items:order5(items),palette:paletteOf(meta.palette?meta:d),boxes:boxList({items,boxes:meta.boxes})}
  await commit5(state,base,changes+1);saved=true;p=0;filter='';render()
