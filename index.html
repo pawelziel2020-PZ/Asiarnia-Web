@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="3.3"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="3.4"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6f6;color:#292929;font:18px/1.45 "Segoe UI",sans-serif}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #ccc;padding:12px 16px;border-radius:14px;max-width:100%;min-height:50px}button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:9px}button:hover{box-shadow:0 0 0 2px #626262}svg{width:24px;height:24px;flex:none}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:white;padding:22px 5%;border-bottom:1px solid #ddd}strong{font-size:30px;letter-spacing:-1px;margin-right:auto;display:flex;align-items:center;gap:10px}strong svg{background:#ddd;width:46px;height:46px;padding:8px;border-radius:15px}main{max-width:1480px;padding:28px 5%;margin:auto}nav{gap:6px}nav button{background:transparent;border:none;color:#454545}.active,.blue{background:#ddd;color:#303030;border-color:transparent}.blue{background:#333}h1{font-size:34px;letter-spacing:-1px;margin:26px auto 20px 0}h2{margin:12px 0}small{color:#585858;font-size:16px;font-weight:500}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(213px,1fr));gap:20px;margin:20px 0}.card{display:block;text-align:left;overflow:hidden;padding:0;border:1px solid #ddd;box-shadow:0 3px 8px #22222208;border-radius:19px;overflow-wrap:anywhere}.pic,img{width:100%;aspect-ratio:1;display:grid;place-items:center;object-fit:contain;background:#eee;font-size:96px}.pic span{filter:drop-shadow(0 10px 7px #44302026)}.info{padding:14px}.tag{display:inline-flex;align-items:center;gap:6px;color:#333;background:#e9e9e9;padding:5px 10px;border-radius:9px;font-size:16px;margin-top:8px}.tag svg{width:19px}.out{background:#ffebcd;color:#794610}dialog{border:0;border-radius:24px;padding:24px;width:min(510px,96%);color:inherit}dialog::backdrop{background:#15151585}.close{float:right;padding:10px;min-height:44px}dialog img,dialog .pic{max-height:31vh;margin:12px auto;border-radius:12px}dialog input,dialog select,dialog button:not(.close){width:100%;margin:5px 0}label{display:block;margin:12px 0}.danger{color:#992e32}.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mini button{position:relative;padding:0}.mini img{margin:0}.mini b{position:absolute;right:2px;top:2px;background:white;border-radius:30px;padding:0 8px}#labels{display:none}.notice{background:#eee;padding:12px 16px;border-radius:14px;margin-top:20px}.notice button{margin-left:auto;font-size:16px}.empty{text-align:center;padding:38px 0}#query{width:100%;padding-left:48px}.search{position:relative}.search svg{position:absolute;left:14px;top:14px}#msg{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#292929;color:white;border-radius:14px;padding:12px}#msg:empty{display:none}
 @media(max-width:720px){header{padding:14px;gap:8px}strong{width:100%;font-size:26px}header button{flex:1;font-size:16px;padding:12px 6px}main{padding:14px}nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{flex-direction:column;padding:7px 0;gap:3px;font-size:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pic{font-size:66px}.info{padding:11px;font-size:17px}.tag{padding:4px 6px;font-size:15px}h1{font-size:26px;margin:12px auto 4px 0}.notice{font-size:16px}.notice button{margin:0}.row{gap:7px}dialog{padding:16px}}
@@ -12892,7 +12892,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore accept=".zip" onchange="importZip(this.files[0])">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 3.3 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';return}
+if(p===5){page.innerHTML+='<div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore accept=".zip" onchange="importZip(this.files[0])">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 3.4 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter){page.innerHTML+='<div class=grid>'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?pic(b[0]):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+(b.length?'Rekwizyty • '+b.length:'Pusty')+'</small></div>','go(p,groups['+i+'])','card')}).join('')+'</div>'+(p!==1?'<p>Otwórz zdjęcie w galerii i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');return}
 page.innerHTML+='<div class=search>'+icon('Search')+'<input id=query placeholder="Szukaj nazwy lub numeru kartonu"></div><p id=count></p><div id=cards class=grid></div>'
@@ -12939,7 +12939,7 @@ t.onabort=()=>{db.close();fail(t.error)}
 function persistDraft(){stash('save').catch(()=>{if($('draftWarning'))$('draftWarning').textContent='Brak miejsca na tym urządzeniu. Zapakuj zdjęcia przed zamknięciem strony.'})}
 function clearSeries(){draft=[];miniPics=[];persistDraft()}
 function stopLens(){
-runId++;clearInterval(qrTimer);if($('camNote'))$('camNote').textContent=''
+runId++;capturing=false;clearInterval(qrTimer);if($('camNote'))$('camNote').textContent=''
 if(stream)stream.getTracks().forEach(t=>t.stop())
 stream=null
 if($('lens')){$('lens').srcObject=null;$('finder').hidden=true;$('tools').hidden=false}
@@ -13010,7 +13010,7 @@ if(caps?.fillLightMode?.includes('flash')){shutter=capture;lightType='flash'}
 }catch{}
 if(id!==runId)return
 let torch=track.getCapabilities?.().torch
-if(!lightType&&(torch===true||torch?.includes?.(true)))lightType='torch'
+if(torch===true||torch?.includes?.(true))lightType='torch'
 lamp.disabled=!lightType
 lamp.textContent=lightType?'Lampa: wyłączona':'Lampa niedostępna'
 $('snap').disabled=false
@@ -13023,33 +13023,67 @@ c.width=Math.round(w*s);c.height=Math.round(h*s)
 c.getContext('2d').drawImage(im,(w-w/z)/2,(h-h/z)/2,w/z,h/z,0,0,c.width,c.height)
 return c
 }
+function visibleFrame(canvas){
+const c=document.createElement('canvas')
+c.width=c.height=48
+const ctx=c.getContext('2d',{willReadFrequently:true})
+ctx.drawImage(canvas,0,0,48,48)
+const pixels=ctx.getImageData(0,0,48,48).data
+let lit=0
+for(let i=0;i<pixels.length;i+=4)if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>14&&++lit>=12)return true
+return false
+}
+function freshFrame(v){
+return new Promise(resolve=>{
+const previous=v.currentTime
+let token
+const timeout=setTimeout(()=>{if(token!=null)v.cancelVideoFrameCallback?.(token);resolve(v.currentTime>previous)},v.requestVideoFrameCallback?500:100)
+if(v.requestVideoFrameCallback)token=v.requestVideoFrameCallback(()=>{clearTimeout(timeout);resolve(true)})
+})
+}
 async function takeShot(){
 if(!stream||capturing)return
-let id=runId,track=stream.getVideoTracks()[0],z=magnification,light=flashMode?lightType:'',im
-capturing=true;$('snap').disabled=true;$('camNote').textContent=''
+const id=runId,track=stream.getVideoTracks()[0],z=magnification,light=flashMode?lightType:'',v=$('lens'),snap=$('snap'),lamp=$('lamp')
+let im,watchdog
+capturing=true;snap.disabled=true;lamp.disabled=true;$('camNote').textContent=''
+const started=performance.now()
 try{
-if(light==='flash'){
+if(light==='torch'){
+snap.textContent='Doświetlam…'
+watchdog=setTimeout(()=>{if(id===runId){stopLens();$('camNote').textContent='Aparat nie odpowiada. Uruchom go ponownie.'}},4500)
+await track.applyConstraints({advanced:[{torch:true}]})
+if(track.getSettings().torch===false)throw Error('torch')
+await new Promise(r=>setTimeout(r,500))
+let frames=0
+while(id===runId&&performance.now()-started<2800){
+if(!await freshFrame(v)||id!==runId||v.readyState<2||++frames<3)continue
+const sample=cropped(v,z)
+if(visibleFrame(sample)){im=sample;break}
+sample.width=1
+}
+}else if(light==='flash'){
 const blob=await shutter.takePhoto({fillLightMode:'flash'})
 if(id!==runId)return
 const source=await createImageBitmap(blob)
 try{im=cropped(source,z)}finally{source.close()}
-}else{
-if(light==='torch'){
-await track.applyConstraints({advanced:[{torch:true}]})
-await new Promise(resolve=>setTimeout(resolve,400))
-}
+}else im=cropped(v,z)
 if(id!==runId)return
-im=cropped($('lens'),z)
+if(light&&(!im||!visibleFrame(im))){
+$('camNote').textContent='Zdjęcie było czarne i nie zostało zapisane. Spróbuj bez lampy lub doświetl przedmiot.'
+return
 }
-if(id!==runId)return
-appendFrame(im);preview();$('snap').textContent='Zrób kolejne zdjęcie ('+draft.length+')'
+appendFrame(im);preview()
 }catch{
-if(id===runId)$('camNote').textContent=light?'Nie udało się zrobić zdjęcia z lampą. Wyłącz lampę i spróbuj ponownie.':'Nie udało się zrobić zdjęcia. Spróbuj ponownie.'
+if(id===runId)$('camNote').textContent=light?'Nie udało się zrobić zdjęcia z lampą. Spróbuj bez lampy.':'Nie udało się zrobić zdjęcia. Spróbuj ponownie.'
 }finally{
 if(light==='torch'&&track.readyState==='live'){
 try{await track.applyConstraints({advanced:[{torch:false}]});if(track.getSettings().torch)throw Error()}catch{track.stop();if(id===runId)stopLens()}
 }
-capturing=false;if(id===runId)$('snap').disabled=false
+clearTimeout(watchdog)
+if(id===runId){
+capturing=false;snap.disabled=false;lamp.disabled=!lightType
+snap.textContent=draft.length?'Zrób kolejne zdjęcie ('+draft.length+')':'Zrób zdjęcie'
+}
 }
 }
 
