@@ -12763,15 +12763,15 @@ statusText('Zsynchronizowano')
 async function save(next,message='Zapisano'){
 if(busy||revision<0)return
 if(next.demo)return alert('Kopia przykładowa jest dostępna tylko lokalnie.')
-busy=true
+busy=true;if($('thumbs'))preview()
 let old=new Map(d.items.map(x=>[x.id,x])),ids=new Set(next.items.map(x=>x.id))
 let edits=next.items.filter(x=>old.get(x.id)!==x),removed=d.items.filter(x=>!ids.has(x.id)).map(x=>x.id)
 statusText('Zapisywanie…')
 try{
 let {data,error}=await client.rpc('asiarnia_save',{expected:revision,edits,removed})
 if(error)throw error
-revision=data;d=next;if(message.startsWith('Zapakowano'))draft=[];modal.close();render();statusText(message+' • zsynchronizowano')
-}catch(e){if(e.message.includes('stale_catalog')){modal.close();alert('Katalog zmieniono na innym urządzeniu. Sprawdź aktualną wersję i powtórz zmianę.')}else alert('Nie potwierdzono zapisu. Sprawdź połączenie i rozmiar serii.');statusText('Sprawdzam stan katalogu…')}finally{busy=false;refresh()}
+revision=data;d=next;if(message.startsWith('Zapakowano'))clearSeries();modal.close();render();statusText(message+' • zsynchronizowano')
+}catch(e){if(e.message.includes('stale_catalog')){modal.close();alert('Katalog zmieniono na innym urządzeniu. Sprawdź aktualną wersję i powtórz zmianę.')}else alert('Nie potwierdzono zapisu. Sprawdź połączenie i rozmiar serii.');statusText('Sprawdzam stan katalogu…')}finally{busy=false;if($('thumbs'))preview();refresh()}
 }
 async function logout(){await client.auth.signOut({scope:'local'});location.reload()}
 client.auth.getSession().then(({data})=>begin(data.session?.user))
@@ -12824,13 +12824,100 @@ function purge(){if(confirm('Trwale usunąć zawartość kosza?'))save({...d,ite
 </script>
 <script>
 function add(){if(!owner||!d)return login();if(d.demo){pop('<h2>Własne zdjęcia</h2><p>Najpierw usuń przykłady. Twoje zdjęcia będą zapisane lokalnie.</p>'+btn('Zacznij własny katalog','startOwn()','blue'));return}
-pop('<h2>Dodaj zdjęcia</h2>'+btn(icon('Camera')+'Zrób zdjęcie','camera.click()','blue')+btn(icon('ImagePlus')+'Wybierz zdjęcia','files.click()')+'<input hidden type=file accept="image/*" capture=environment id=camera onchange="loadPics(this)"><input hidden type=file multiple accept="image/*" id=files onchange="loadPics(this)"><div id=thumbs class=mini></div>'+numberField(p===1?filter:'')+field('batchTags','Kolekcja (opcjonalnie)','')+'<button id=pack class=blue onclick="packAll()"></button>');preview()}
-function preview(){thumbs.innerHTML=draft.map((src,i)=>btn(pic({src})+'<b>×</b>','draft.splice('+i+',1);preview()')).join('');pack.textContent='Zapakuj do kartonu ('+draft.length+')';pack.disabled=!draft.length}
+pop('<h2>Dodaj zdjęcia</h2>'+finder()+'<div id=draftWarning role=status></div><div id=tools><button disabled class=blue onclick="startLens()">'+icon('Camera')+'Otwórz aparat</button><button disabled onclick="files.click()">'+icon('ImagePlus')+'Wybierz zdjęcia</button><input hidden type=file multiple accept="image/*" id=files onchange="loadPics(this)">'+numberField(p===1?filter:'')+field('batchTags','Kolekcja (opcjonalnie)','')+'<button disabled id=pack class=blue onclick="packAll()">Wczytuję serię…</button></div><div id=thumbs class=mini></div>');restoreSeries()}
+let stream,runId=0,qrTimer,importing=false,restoring=false,loadedFor='',miniPics=[]
+const deviceKey=()=>typeof owner==='undefined'?'offline':owner
+function stash(mode){
+const key=deviceKey(),data=mode==='save'?draft.slice():null
+return new Promise((ok,fail)=>{
+let open=indexedDB.open('Asiarnia-seria',1)
+open.onupgradeneeded=()=>open.result.createObjectStore('photos')
+open.onerror=()=>fail(open.error)
+open.onsuccess=()=>{
+let db=open.result,t=db.transaction('photos',mode==='read'?'readonly':'readwrite'),s=t.objectStore('photos')
+let r=mode==='read'?s.get(key):data.length?s.put(data,key):s.delete(key)
+t.oncomplete=()=>{db.close();ok(r.result)}
+t.onabort=()=>{db.close();fail(t.error)}
+}
+})
+}
+function persistDraft(){stash('save').catch(()=>{if($('draftWarning'))$('draftWarning').textContent='Brak miejsca na tym urządzeniu. Zapakuj zdjęcia przed zamknięciem strony.'})}
+function clearSeries(){draft=[];miniPics=[];persistDraft()}
+function stopLens(){
+runId++;clearInterval(qrTimer);if(camNote)camNote.textContent=''
+if(stream)stream.getTracks().forEach(t=>t.stop())
+stream=null
+if($('lens')){$('lens').srcObject=null;$('finder').hidden=true;$('tools').hidden=false}
+}
+modal.addEventListener('close',stopLens)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLens()})
+window.addEventListener('pagehide',stopLens)
+function finder(qr=false){return '<div id="camNote" role="status"></div><div id="finder" hidden><video muted playsinline autoplay id="lens" style="display:block;width:100%;height:43dvh;object-fit:contain;background:#182331;border-radius:14px"></video>'+(qr?'<p>Umieść cały kod QR w kadrze.</p>':'<button id="snap" class="blue" disabled onclick="takeShot()">Zrób zdjęcie</button>')+btn(qr?'Zamknij skaner':'Zakończ serię','stopLens()')+'</div>'}
+function frame(im,limit){
+const w=im.videoWidth||im.width,h=im.videoHeight||im.height
+if(!w||!h)throw Error('frame')
+let c=document.createElement('canvas'),s=Math.min(1,limit/Math.max(w,h))
+c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s))
+c.getContext('2d').drawImage(im,0,0,c.width,c.height)
+return c
+}
+function qrRead(video){
+if(!video.videoWidth)return
+const c=frame(video,720),r=jsQR(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height)
+if(r&&/^Asiarnia:\d{2}$/.test(r.data)){stopLens();openBox(r.data.slice(-2))}
+}
+async function startLens(qr=false){
+stopLens()
+let id=runId,v=$('lens')
+$('tools').hidden=true;$('finder').hidden=false;modal.scrollTop=0
+$('camNote').textContent='Uruchamiam aparat…'
+if(!qr)$('snap').disabled=true
+try{
+let feed=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960},frameRate:{ideal:20}}})
+if(id!==runId||!modal.open||!v.isConnected||document.hidden){feed.getTracks().forEach(t=>t.stop());return}
+stream=feed;v.srcObject=feed;await v.play()
+if(id!==runId)return
+$('camNote').textContent=''
+feed.getVideoTracks()[0].onended=()=>{if(id===runId)stopLens()}
+if(qr)qrTimer=setInterval(()=>qrRead(v),400)
+else $('snap').disabled=false
+}catch(e){if(id!==runId)return;stopLens();$('camNote').textContent=e.name==='NotAllowedError'?'Zezwól na aparat w ustawieniach tej strony lub wybierz zdjęcia z galerii.':'Aparat niedostępny. Zamknij inne aplikacje używające aparatu lub wybierz zdjęcia.'}
+}
+function appendFrame(c){
+const small=frame(c,160)
+draft.push(c.toDataURL('image/jpeg',.8));miniPics.push(small.toDataURL('image/jpeg',.7))
+c.width=small.width=1
+persistDraft()
+}
+function takeShot(){
+try{appendFrame(frame($('lens'),1000));preview();$('snap').textContent='Zrób kolejne zdjęcie ('+draft.length+')'}
+catch{$('camNote').textContent='Nie udało się zrobić zdjęcia. Spróbuj ponownie.'}
+}
+function removeShot(i){draft.splice(i,1);miniPics.splice(i,1);persistDraft();preview()}
+async function restoreSeries(){
+if(loadedFor===deviceKey())return preview()
+if(restoring)return
+restoring=true
+try{draft=await stash('read')||[];miniPics=[];for(const src of draft){const im=new Image();im.src=src;await im.decode();miniPics.push(frame(im,160).toDataURL('image/jpeg',.7));im.removeAttribute('src')}loadedFor=deviceKey()}
+catch{loadedFor=deviceKey();if($('draftWarning'))$('draftWarning').textContent='Zapis serii niedostępny. Nie zamykaj strony przed zapakowaniem.'}
+finally{restoring=false;if($('thumbs'))preview()}
+}
+function preview(){
+thumbs.innerHTML=draft.map((src,i)=>btn(pic({src:miniPics[i]||src})+'<b>×</b>','removeShot('+i+')')).join('')
+pack.textContent='Zapakuj do kartonu ('+draft.length+')';pack.disabled=!draft.length||importing||busy
+$('tools').querySelectorAll('button').forEach(b=>b.disabled=importing||busy)
+}
+function scan(){if(!owner||!d)return login();
+pop('<h2>Skanuj QR</h2>'+finder(true)+'<div id=tools>'+btn('Uruchom skaner','startLens(true)','blue')+btn('Wybierz zdjęcie kodu','reader.click()')+'<input type=file hidden id=reader accept="image/*" onchange="decodeQR(this.files[0])">'+numberField('')+btn('Otwórz karton','openBox(numberValue())')+'</div>')
+startLens(true)
+}
+
+
 async function resize(f,size){let im=await createImageBitmap(f),s=Math.min(1,size/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));let g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);im.close();return c}
-async function loadPics(el){let target=$('pack');target.disabled=true;target.textContent='Przygotowuję zdjęcia…';for(let f of Array.from(el.files)){try{draft.push((await resize(f,1000)).toDataURL('image/jpeg',.8))}catch{alert('Nie udało się otworzyć '+f.name)}}el.value='';if(target.isConnected)preview()}
-function packAll(){let box=numberValue();if(!box||!draft.length)return;let id=Math.max(Date.now(),...d.items.map(x=>x.id+1)),items=draft.map((src,i)=>({src,id:id+i,box,name:'Rekwizyt '+(d.items.length+i+1),tags:split(batchTags.value),sessions:[],out:false}));p=1;filter=box;save({items:items.concat(d.items)},'Zapakowano do kartonu '+box)}
+async function loadPics(el){importing=true;preview();for(let f of Array.from(el.files)){try{appendFrame(await resize(f,1000))}catch{alert('Nie udało się otworzyć '+f.name)}}el.value='';importing=false;if($('thumbs'))preview()}
+function packAll(){if(busy||importing||stream)return;let box=numberValue();if(!box||!draft.length)return;let id=Math.max(Date.now(),...d.items.map(x=>x.id+1)),items=draft.map((src,i)=>({src,id:id+i,box,name:'Rekwizyt '+(d.items.length+i+1),tags:split(batchTags.value),sessions:[],out:false}));p=1;filter=box;save({items:items.concat(d.items)},'Zapakowano do kartonu '+box)}
 function printBoxes(){labels.innerHTML=(filter?[filter]:boxes()).map(b=>{let q=qrcode(0,'M');q.addData('Asiarnia:'+b);q.make();return '<div>'+q.createSvgTag(4,16)+'<span>Asiarnia<br>Karton <b>'+b+'</b></span></div>'}).join('');window.print()}
-function scan(){if(!owner||!d)return login();pop('<h2>Skanuj QR</h2><p>Zrób zdjęcie całego kodu z etykiety.</p>'+btn('Odczytaj kod ze zdjęcia','reader.click()','blue')+'<input type=file hidden id=reader capture=environment accept="image/*" onchange="decodeQR(this.files[0])">'+numberField('')+btn('Otwórz karton','openBox(numberValue())'))}
+
 function openBox(b){if(!b)return;if(boxes().includes(b))go(1,b);else alert('Nie znaleziono kartonu '+b)}
 async function decodeQR(f){try{let c=await resize(f,1400),r=jsQR(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height);if(!/^Asiarnia:\d{2}$/.test(r.data))throw Error();openBox(r.data.slice(-2))}catch{alert('Nie odczytano kodu Asiarnia. Spróbuj ponownie.');reader.value=''}}
 function backup(){let files={},items=d.items.map(({src,...x})=>{if(src)files[x.box+'/'+x.id+'.jpg']=fflate.strToU8(atob(src.split(',')[1]),true);return x});files['katalog.json']=fflate.strToU8(JSON.stringify({...d,items}));let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([fflate.zipSync(files,{level:0})]));a.download='Asiarnia-'+new Date().toISOString().slice(0,10)+'.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
