@@ -1,5 +1,5 @@
-const cacheName='asiarnia-shell-v1'
-self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['./','./aparat-192.png','./aparat-512.png','./manifest.webmanifest'])).then(()=>self.skipWaiting())))
+const cacheName='asiarnia-shell-v2'
+self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(['./','./asiarnia-192.png','./asiarnia-512.png','./manifest.webmanifest'])).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch',e=>{
 const r=e.request
