@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.4.4"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.5"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -13992,7 +13992,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.4.4 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.5 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
@@ -14011,8 +14011,73 @@ function numberField(n){return '<label>Numer kartonu<input id=boxNo type=text in
 function numberValue(){let n=boxNo.value.trim();if(/^\d{1,2}$/.test(n)&&+n)return num(+n);alert('Wpisz numer od 1 do 99.')}
 function field(id,t,v){return '<label>'+t+'<input id="'+id+'" value="'+esc(v)+'"></label>'}
 const split=v=>[...new Set(v.split(',').map(s=>s.trim()).filter(Boolean))]
+function assistant55(x){
+ const desktop=matchMedia('(hover:hover) and (pointer:fine) and (min-width: 760px)')
+ if(!desktop.matches||navigator.userAgentData?.mobile||/Android|iPhone|iPad/i.test(navigator.userAgent))return
+ const panel=document.createElement('section')
+ panel.id='assistant55'
+ $('itemName').closest('label').after(panel)
+ const current=()=>panel.isConnected&&modal.open&&desktop.matches
+ const norm=t=>t.trim().normalize().toLocaleLowerCase('pl')
+ const errors={setup:'Dodaj klucz GEMINI_API_KEY w sekretach Supabase.',config:'Sprawdź klucz i dostęp do modelu Gemini.',limit:'Osiągnięto limit Gemini. Spróbuj później.',unknown:'Nie udało się rozpoznać rekwizytu.',service:'Gemini nie odpowiedziało poprawnie. Spróbuj później.'}
+ function start(message=''){
+ panel.innerHTML='<button type="button" class="blue">✧ Rozpoznaj przez AI</button><small>Do Google Gemini trafi pomniejszone zdjęcie i lista tagów. Analiza może być płatna.</small><div role="status"></div>'
+ panel.lastChild.textContent=message
+ panel.firstChild.onclick=async()=>{
+ if(!current())return
+ if(!navigator.onLine)return start('Rozpoznawanie wymaga internetu.')
+ panel.firstChild.disabled=true
+ panel.lastChild.textContent='Rozpoznaję rekwizyt…'
+ try{
+ const known=new Map()
+ for(const item of d.items)if(!item.deleted)for(const tag of item.tags)known.set(norm(tag),tag)
+ const img=new Image()
+ img.src=await fullPhoto(x)
+ await img.decode()
+ if(!current())return
+ const canvas=document.createElement('canvas'),scale=Math.min(1,640/Math.max(img.width,img.height))
+ canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale)
+ canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
+ const photo=canvas.toDataURL('image/jpeg',.8).split(',')[1]
+ const {data,error}=await client.functions.invoke('recognize-prop',{body:{photo,tags:[...known.values()].slice(0,300)}})
+ if(!current())return
+ if(error)throw error
+ if(data.error)return start(errors[data.error]||errors.service)
+ panel.innerHTML='<strong>Propozycje AI</strong><label>Nazwa rekwizytu<input id="aiName" maxlength="90"></label><div class="aiGroups"></div><div class="aiActions"><button type="button">Anuluj</button><button type="button" class="blue" id="aiApply">Zastosuj propozycje</button></div>'
+ const input=$('aiName'),original=$('itemName').value
+ input.value=data.name
+ const seen=new Set(split($('collections').value).map(norm)),options=[]
+ for(const existing of [true,false]){
+ const group=document.createElement('div')
+ group.textContent=existing?'Istniejące tagi':'Proponowane nowe tagi'
+ const list=document.createElement('div')
+ for(const tag of data.tags){
+ const key=norm(tag)
+ if(!key||seen.has(key)||known.has(key)!==existing)continue
+ seen.add(key)
+ const label=document.createElement('label'),check=document.createElement('input')
+ check.type='checkbox';check.checked=existing;check.value=known.get(key)||tag
+ options.push(check);label.append(check,check.value);list.append(label)
+ }
+ if(list.childElementCount){group.append(list);panel.querySelector('.aiGroups').append(group)}
+ }
+ panel.querySelector('button').onclick=()=>start()
+ $('aiApply').onclick=()=>{
+ if(!current())return
+ const tags=split($('collections').value)
+ for(const c of options)if(c.checked&&!tags.some(v=>norm(v)===norm(c.value)))tags.push(c.value)
+ if(input.value.trim()&&$('itemName').value===original)$('itemName').value=input.value.trim()
+ $('collections').value=tags.join(', ')
+ window.changeItem(0)
+ }
+ }catch{if(current())start('Nie udało się wykonać analizy. Sprawdź połączenie i logowanie.')}
+ }
+ }
+ start()
+}
+
 function detail(id){let x=d.items.find(x=>x.id===id);pop('<h2>Karton '+x.box+'</h2>'+pic(x)+'<div id=photoState>Wczytuję zdjęcie…</div>'+btn(x.out?'Odłóż do kartonu '+x.box:'Wyjmij do sesji','changeItem(1)',x.out?'returnProp':'blue')+btn(icon('Package')+'Przenieś do innego kartonu','moveCurrent()')+field('itemName','Nazwa',x.name)+field('collections','Tagi (oddziel przecinkiem)',x.tags.join(', '))+field('plans','Sesje (oddziel przecinkiem)',x.sessions.join(', '))+colorMarkup+btn('Zapisz zmiany','changeItem(0)','blue')+btn('Przenieś do kosza','changeItem(2)','danger'))
-const readColors=colorEditor(x);window.moveCurrent=()=>{const fields=readColors();if(!fields)return alert('Wybierz przynajmniej jeden kolor.');moveOne({...x,...fields},readColors.palette())};showFull(x);window.changeItem=k=>{const fields=readColors();if(!fields&&k!==2)return alert('Wybierz przynajmniej jeden kolor.');let b=x.box;if(!b)return;let y=k===2?{...x,deleted:true}:{...x,...fields,box:b,name:itemName.value.trim()||x.name,tags:split(collections.value),sessions:split(plans.value),out:k?!x.out:x.out};save({...d,palette:k===2?paletteOf(d):readColors.palette(),items:d.items.map(z=>z===x?y:z)})}}
+const readColors=colorEditor(x);window.moveCurrent=()=>{const fields=readColors();if(!fields)return alert('Wybierz przynajmniej jeden kolor.');moveOne({...x,...fields},readColors.palette())};showFull(x);assistant55(x);window.changeItem=k=>{const fields=readColors();if(!fields&&k!==2)return alert('Wybierz przynajmniej jeden kolor.');let b=x.box;if(!b)return;let y=k===2?{...x,deleted:true}:{...x,...fields,box:b,name:itemName.value.trim()||x.name,tags:split(collections.value),sessions:split(plans.value),out:k?!x.out:x.out};save({...d,palette:k===2?paletteOf(d):readColors.palette(),items:d.items.map(z=>z===x?y:z)})}}
 function emptyBox(){if(confirm('Przenieść do kosza wszystkie przedmioty przypisane do kartonu '+filter+', również wyjęte?'))save({...d,items:d.items.map(x=>x.box===filter?{...x,deleted:true}:x)})}
 function trash(){pop('<h2>Kosz</h2>'+d.items.filter(x=>x.deleted).map(x=>btn('Przywróć • '+esc(x.name)+' / '+x.box,'recover('+x.id+')')).join('')+btn('Opróżnij kosz','purge()','danger'))}
 function recover(id){save({...d,items:d.items.map(x=>x.id===id?{...x,deleted:false}:x)})}
