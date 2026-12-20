@@ -12707,7 +12707,7 @@ let revision=-1,reading=false,owner=''
 function statusText(t){$('sync').textContent=t}
 function login(){
 statusText('');tabs.innerHTML=''
-page.innerHTML='<h1>Twój katalog</h1><form id="signin" style="max-width:440px"><label>Adres e-mail<br><input type=email id=email autocomplete=username required></label><label>Hasło<br><input type=password id=password autocomplete=current-password required></label><button class=blue>Zaloguj się</button><p><button id="register" type="button" onclick="register()">Pierwsze logowanie</button></p><p>Za pierwszym razem wpisz e-mail konta Supabase i wybierz osobne hasło do Asiarni (minimum 12 znaków). Kliknij „Pierwsze logowanie”.</p><p>Na telefonie i komputerze użyj tego samego konta.</p></form>'
+page.innerHTML='<h1>Twój katalog</h1><form id="signin" style="max-width:440px"><label>Adres e-mail<br><input type=email id=email autocomplete=username required></label><label>Hasło<br><input type=password id=password autocomplete=current-password required></label><button class=blue>Zaloguj się</button><p><button id="register" type="button" onclick="window.register()">Pierwsze logowanie</button></p><p>Za pierwszym razem wpisz e-mail konta Supabase i wybierz osobne hasło do Asiarni (minimum 12 znaków). Kliknij „Pierwsze logowanie”.</p><p>Na telefonie i komputerze użyj tego samego konta.</p></form>'
 $('signin').onsubmit=async e=>{e.preventDefault();let {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return statusText('Nie udało się zalogować. Sprawdź dane i połączenie.');begin(data.user)}
 }
 async function begin(user){if(!user)return login();owner=user.id;page.innerHTML='';await refresh()}
