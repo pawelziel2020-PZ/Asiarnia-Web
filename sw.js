@@ -1,10 +1,10 @@
-const app=self.registration.scope,release='5.4.3',cacheName='asiarnia-shell-v'+release
+const app=self.registration.scope,release='5.4.4',cacheName='asiarnia-shell-v'+release
 const entry=new URL('./?app=3',app).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 const c=await caches.open(cacheName)
 const res=await fetch(entry,{cache:'no-store'})
 if(!res.ok||!(await res.clone().text()).includes('content="'+release+'"'))throw Error('Missing app shell')
-await c.put(app,res);await c.addAll(['./pdf-5.1.js','./aparat-192.png','./manifest.webmanifest','./asiarnia-192.png','./asiarnia-512.png','./favicon.png?v=2'])
+await c.put(app,res);await c.addAll(['./pdf-5.1.js','./aparat-192.png','./manifest.webmanifest','./ikona-192.png','./ikona-512.png','./ikona-maskable-512.png','./favicon.png?v=2'])
 await self.skipWaiting()
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
