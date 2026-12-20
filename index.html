@@ -12705,12 +12705,40 @@ function demo(){return {demo:true,items:['Miś pluszowy','Bukiet tulipanów','Ko
 const client=supabase.createClient(CONFIG.url,CONFIG.key)
 let revision=-1,reading=false,owner=''
 function statusText(t){$('sync').textContent=t}
-function login(){
+function login(create=new URLSearchParams(location.search).has('start'),address=''){
 statusText('');tabs.innerHTML=''
-page.innerHTML='<h1>Twój katalog</h1><form id="signin" style="max-width:440px"><label>Adres e-mail<br><input type=email id=email autocomplete=username required></label><label>Hasło<br><input type=password id=password autocomplete=current-password required></label><button class=blue>Zaloguj się</button><p><button id="register" type="button" onclick="window.register()">Pierwsze logowanie</button></p><p>Za pierwszym razem wpisz e-mail konta Supabase i wybierz osobne hasło do Asiarni (minimum 12 znaków). Kliknij „Pierwsze logowanie”.</p><p>Na telefonie i komputerze użyj tego samego konta.</p></form>'
-$('signin').onsubmit=async e=>{e.preventDefault();let {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return statusText('Nie udało się zalogować. Sprawdź dane i połączenie.');begin(data.user)}
+$('qr').style.display=$('plus').style.display='none'
+page.innerHTML=`<form id="signin" style="max-width:430px;margin:auto">
+<h1>${create?'Utwórz konto':'Zaloguj się'}</h1>
+<p>${create?'Wpisz adres e-mail używany w Supabase. Ustaw osobne hasło do Asiarni.':'Użyj tego samego konta na telefonie i komputerze.'}</p>
+<label>Adres e-mail<input style="width:100%" type=email id=email autocomplete=username required></label>
+<label>${create?'Nowe hasło (minimum 12 znaków)':'Hasło'}<input style="width:100%" type=password id=password autocomplete=${create?'new-password':'current-password'} required></label>
+<div id=feedback role=alert style="color:#962b31;margin:12px 0"></div>
+<button id=submitAuth class=blue style="width:100%">${create?'Utwórz konto':'Zaloguj się'}</button>
+<p><button id=switchMode type=button style="width:100%">${create?'Mam już konto':'Nie mam konta – utwórz konto'}</button></p></form>`
+$('email').value=address
+$('switchMode').onclick=()=>login(!create,$('email').value)
+$('signin').onsubmit=async e=>{
+e.preventDefault()
+const email=$('email').value.trim(),password=$('password').value,feedback=$('feedback'),submit=$('submitAuth')
+if(create&&password.length<12){feedback.textContent='Wpisano znaków: '+password.length+'. Potrzebujesz co najmniej 12.';return}
+submit.disabled=$('switchMode').disabled=true
+feedback.textContent='Łączenie…'
+try{
+let {data,error}=create?await client.auth.signUp({email,password,options:{emailRedirectTo:'https://pawelziel2020-pz.github.io/Asiarnia-Web/'}}):await client.auth.signInWithPassword({email,password})
+if(error){
+feedback.textContent=error.code==='invalid_credentials'?'Adres lub hasło nie pasują. Jeśli to Twój pierwszy raz, wybierz „Nie mam konta”.':error.code==='email_not_confirmed'?'Potwierdź adres linkiem w wiadomości e-mail.':error.status===429?'Za dużo prób. Odczekaj kilka minut przed ponowną próbą.':'Nie udało się dokończyć operacji. '+error.message
+return
 }
-async function begin(user){if(!user)return login();owner=user.id;page.innerHTML='';await refresh()}
+if(data.session){history.replaceState(null,'',location.pathname);return begin(data.user)}
+page.innerHTML='<h1>Sprawdź pocztę</h1><p>Kliknij link potwierdzający w wiadomości od Supabase. Sprawdź też folder Spam. Jeśli masz już konto, przejdź do logowania.</p><button id=backLogin>Przejdź do logowania</button>'
+$('backLogin').onclick=()=>login(false,email)
+}catch{feedback.textContent='Nie udało się połączyć z Supabase. Sprawdź połączenie z internetem.'}
+finally{submit.disabled=false;if($('switchMode'))$('switchMode').disabled=false}
+}
+}
+
+async function begin(user){if(!user)return login();$('qr').style.display=$('plus').style.display='';owner=user.id;page.innerHTML='';await refresh()}
 async function refresh(){
 if(!owner||reading||busy||modal.open)return
 reading=true
@@ -12758,18 +12786,6 @@ let {error}=await client.auth.updateUser({password:$('pw1').value})
 if(error)return alert('Nie zmieniono hasła. Zaloguj się ponownie i spróbuj jeszcze raz.')
 modal.close();alert('Hasło zostało zmienione.')
 }
-}
-
-async function register(){
-if(!$('signin').reportValidity())return
-const email=$('email').value.trim(),password=$('password').value
-if(password.length<12)return statusText('Wybierz hasło o długości co najmniej 12 znaków.')
-$('register').disabled=true
-let {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:'https://pawelziel2020-pz.github.io/Asiarnia-Web/'}})
-$('register').disabled=false
-if(error)return statusText('Nie udało się utworzyć konta. '+error.message)
-if(data.session)return begin(data.user)
-statusText('Sprawdź pocztę i potwierdź adres linkiem w wiadomości. Wróć tutaj i zaloguj się. Jeśli masz już konto, wybierz Zaloguj się.')
 }
 
 
