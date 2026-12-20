@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.2.0"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.2.1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -118,6 +118,12 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 #itemColors .hint,#colorOptions small{display:block;color:#555;font-size:15px}
 @media(max-width:520px){.palette{grid-template-columns:repeat(2,minmax(0,1fr))}#colorOptions{padding:8px}.palette button,dialog .palette button:not(.close){padding:6px;font-size:14px;gap:5px}.colorHead{gap:4px}.colorHead button{padding-inline:8px}}
 
+
+.propTitle{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.propName{min-width:0;overflow-wrap:anywhere}
+.propDots{display:inline-flex;align-items:center;gap:4px;flex:none;position:relative;z-index:1;align-self:flex-start;margin-top:.32em}
+.propDots .swatch{width:11px;height:11px;box-shadow:inset 0 0 0 1px #0003}
+@container(max-width:185px){.propDots{gap:3px}.propDots .swatch{width:9px;height:9px}.propTitle{gap:4px}}
 </style>
 <header><div class="headerInner"><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
 <main><nav id=tabs></nav><div id=sync role=status data-tone=blue>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
@@ -12826,7 +12832,12 @@ const colorPalette=new Map([
 ])
 const validColors=list=>Array.isArray(list)&&list.length>0&&list.length<=3&&new Set(list).size===list.length&&list.every(c=>colorPalette.has(c))
 const colorsOf=x=>validColors(x.colors)?x.colors:[]
-const colorFields=x=>validColors(x.colors)?{colors:x.colors,manualColors:x.manualColors===true}:{}
+const colorFields=x=>validColors(x.colors)?{colors:x.colors,manualColors:x.manualColors===true,colorVersion:x.colorVersion===2?2:1}:{}
+const colorsReady=x=>validColors(x.colors)&&(x.manualColors===true||x.colorVersion===2)
+function propTitle(x){
+ const list=colorsOf(x)
+ return '<span class="propTitle"><span class="propName">'+esc(x.name)+'</span>'+(list.length?'<span class="propDots" role="img" aria-label="Kolory: '+list.join(', ')+'" title="'+list.join(', ')+'">'+list.map(swatch).join('')+'</span>':'')+'</span>'
+}
 function classifyColor(r,g,b){
  const high=Math.max(r,g,b),low=Math.min(r,g,b),diff=high-low,s=diff/(high||1),l=(high+low)/2
  if(high<42||l<43&&s<.32)return 'Czarny'
@@ -12858,29 +12869,47 @@ async function extractColors(src){
  const canvas=document.createElement('canvas'),size=64
  canvas.width=canvas.height=size
  const ctx=canvas.getContext('2d')
- ctx.drawImage(im,0,0,size,size)
+ const side=Math.min(im.naturalWidth,im.naturalHeight)
+ ctx.drawImage(im,(im.naturalWidth-side)/2,(im.naturalHeight-side)/2,side,side,0,0,size,size)
  const pixels=ctx.getImageData(0,0,size,size).data
- const bins=new Map()
+ const bins=new Map(),labels=new Array(size*size)
  let area=0,edge=0
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
  const i=4*(y*size+x),r=pixels[i],g=pixels[i+1],b=pixels[i+2]
  if(pixels[i+3]<128)continue
  const key=classifyColor(r,g,b),dx=(x-31.5)/32,dy=(y-31.5)/32
- const bin=bins.get(key)||{key,weight:0,border:0}
- const weight=.12+Math.exp(-3.3*(dx*dx+dy*dy))
+ const radius2=dx*dx+dy*dy
+ if(radius2>1)continue
+ labels[y*size+x]=key
+ const bin=bins.get(key)||{key,weight:0,border:0,solid:0}
+ const weight=.035+Math.exp(-4.6*radius2)
  area+=weight;bin.weight+=weight
- if(Math.max(Math.abs(dx),Math.abs(dy))>.84){edge++;bin.border++}
+ if(radius2>.75){edge++;bin.border++}
  bins.set(key,bin)
  }
- const ranked=[...bins.values()].map(v=>({...v,score:v.weight*(1-.91*Math.min(1,1.3*v.border/(edge||1)))})).sort((a,b)=>b.score-a.score)
- return ranked.filter((v,i)=>!i||v.weight>=area*.04&&v.score>=ranked[0].score*.14).slice(0,3).map(v=>v.key)
+ // Narrow JPEG fringes have no consistent interior.
+ for(let y=1;y<size-1;y++)for(let x=1;x<size-1;x++){
+ const i=y*size+x,k=labels[i]
+ if(k&&labels[i-1]===k&&labels[i+1]===k&&labels[i-size]===k&&labels[i+size]===k)bins.get(k).solid++
+ }
+ // The outer annulus estimates the backdrop, including mixed whites and greys.
+ const neutral=key=>['Biały','Szary','Srebrny'].includes(key)
+ const rim=[...bins.values()].reduce((n,v)=>n+(neutral(v.key)?v.border:0),0)/(edge||1)
+ const ranked=[...bins.values()].map(v=>{
+ const fraction=v.border/(edge||1)
+ const background=neutral(v.key)&&rim>.68&&fraction>.12
+ const penalty=background ? .99 : .93
+ const confidence=background?Math.min(1,fraction*2.6):Math.min(1,fraction*1.35)
+ return {...v,score:v.weight*(1-penalty*confidence)}
+ }).sort((a,b)=>b.score-a.score)
+ return ranked.filter((v,i)=>!i||v.solid>=4&&v.weight>=area*.04&&v.score>=ranked[0].score*.14).slice(0,3).map(v=>v.key)
 }
 async function colorize(x){
  const src=x.thumb||photos.get(x.photo)
- if(!src||validColors(x.colors))return x
+ if(!src||colorsReady(x))return x
  try{
  const colors=await extractColors(src)
- return validColors(colors)?{...x,colors,manualColors:false}:x
+ return validColors(colors)?{...x,colors,manualColors:false,colorVersion:2}:x
  }catch{return x}
 }
 async function indexColors(){
@@ -12888,7 +12917,7 @@ async function indexColors(){
  const before=stamp,items=d.items.slice()
  let count=0
  for(let i=0;i<items.length;i++){
- if(validColors(items[i].colors))continue
+ if(colorsReady(items[i]))continue
  if(busy||modal.open||stamp!==before)return
  const next=await colorize(items[i])
  if(next!==items[i]){items[i]=next;count++}
@@ -12962,7 +12991,7 @@ function colorEditor(x){
  go(0)
  }
  paint()
- return ()=>validColors(chosen)?{colors:chosen,manualColors:manual}:colorsOf(x).length?null:{}
+ return ()=>validColors(chosen)?{colors:chosen,manualColors:manual,colorVersion:2}:colorsOf(x).length?null:{}
 }
 const colorMarkup='<section id="itemColors"><b>Kolory</b><div class="samples"></div><details><summary>Edytuj kolory</summary><small class="hint"></small><div class="palette"></div><button type="button" class="autoColors">Rozpoznaj ponownie</button></details><button type="button" class="similar">Znajdź podobne kolory</button></section>'
 
@@ -13463,7 +13492,7 @@ if(confirm('Usunąć pusty karton '+filter+' z listy? Kod QR zacznie działać p
 }
 function propCard(x){
 const action=x.out?btn(icon('PackageOpen')+'Odłóż do '+x.box,'putBack('+x.id+')','tag out quickReturn'):'<span class="tag boxLabel">'+icon('Package')+'<span>Karton '+x.box+'</span></span>'+btn('Wyjmij','takeOut('+x.id+')','tag out quickTake')
-return '<div class="card propCard">'+btn(pic(x)+'<div class="info">'+esc(x.name)+'<br><span class="tag selectionTag '+(x.out?'out':'')+'">'+icon(x.out?'PackageOpen':'Package')+(x.out?'Poza • ':'Karton ')+x.box+'</span></div>','detail('+x.id+')','propMain')+'<div class="propActions">'+action+'</div></div>'
+return '<div class="card propCard">'+btn(pic(x)+'<div class="info">'+propTitle(x)+'<span class="tag selectionTag '+(x.out?'out':'')+'">'+icon(x.out?'PackageOpen':'Package')+(x.out?'Poza • ':'Karton ')+x.box+'</span></div>','detail('+x.id+')','propMain')+'<div class="propActions">'+action+'</div></div>'
 }
 function takeOut(id){
 if(busy)return
@@ -13597,7 +13626,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.2.0 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.2.1 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
 page.innerHTML+='<div class=search>'+icon('Search')+'<input id=query placeholder="Szukaj nazwy lub numeru kartonu"></div><div class="moveRow"><small id=count></small><div id=moveBar></div></div><div id=cards class=grid></div>'
