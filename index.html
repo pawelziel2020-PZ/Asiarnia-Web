@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.4.2"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.4.3"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -155,6 +155,20 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 @container(max-width:699px){
  .sampleGroup+.sampleGroup{flex-basis:100%}
  .sampleGroup+.sampleGroup::before{left:0;right:0;top:-9px;bottom:auto;height:1px;width:auto}
+}
+
+#colorToggle{display:none}
+#colorOptions button:is(:hover,:focus-visible)::before{content:attr(data-count);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(calc(-50% + var(--shift,0px)));background:#333;color:#fff;border-radius:8px;white-space:nowrap;pointer-events:none;z-index:5;font:500 14px/1.35 system-ui;padding:8px 11px;box-shadow:0 3px 9px #0002}
+@media (hover:none){#colorOptions button:hover:not(:focus-visible)::before{display:none}}
+@media(max-width:720px){
+ .colorFilter>b{display:none}
+ .colorFilter{padding:0;border:none;background:transparent}
+ #colorToggle{display:inline-flex;font-size:16px;min-height:44px;padding:8px 11px}
+ #colorToggle::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+ #colorToggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+ #colorToggle[aria-expanded=false]+#colorOptions,#colorToggle[aria-expanded=false]~#colorClear:disabled{display:none}
+ #colorClear{padding-inline:7px;font-size:14px}
+ #colorOptions{background:white;border:1px solid #ddd;border-radius:14px;padding:8px}
 }
 </style>
 <header><div class="headerInner"><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
@@ -13135,12 +13149,23 @@ function colorChoices(el,options,chosen,update,limit=25,remove=false){
  row.className='sampleGroup';row.setAttribute('role','group');row.setAttribute('aria-label',label)
  return row
  }
+ const counts=new Map()
+ if(el.id==='colorOptions')for(const item of live())for(const key of colorsOf(item))counts.set(key,(counts.get(key)||0)+1)
  const basic=group('Kolory podstawowe'),custom=group('Własne kolory')
  for(const c of options){
  const b=document.createElement('button')
  b.type='button';b.innerHTML=swatch(c)
  const label=(remove?(colorPalette.has(c)?'Kolor podstawowy · ':'Usuń próbkę · '):'')+c
- b.title=label;b.setAttribute('aria-label',label)
+ b.setAttribute('aria-label',label)
+ if(el.id==='colorOptions'){
+ b.dataset.count='Rekwizyty: '+(counts.get(c)||0)
+ b.setAttribute('aria-description',b.dataset.count)
+ const align=()=>{
+ const rect=b.getBoundingClientRect(),center=rect.left+rect.width/2
+ b.style.setProperty('--shift',Math.max(69-center,Math.min(0,innerWidth-center-69))+'px')
+ }
+ b.onmouseenter=b.onfocus=align
+ }else b.title=label
  b.onclick=()=>{
  const next=chosen.includes(c)?chosen.filter(v=>v!==c):chosen.concat(c)
  if(remove||next.length<=limit)update(next,c)
@@ -13155,10 +13180,12 @@ function colorChoices(el,options,chosen,update,limit=25,remove=false){
 }
 function setupColorFilter(){
  if(![0,2,3,4].includes(p))return
- page.querySelector('.search').insertAdjacentHTML('afterend','<section class="colorFilter"><b>Kolory</b><div id="colorOptions" class="palette" role="group" aria-label="Filtr kolorów"></div><button id="colorClear">Wyczyść kolory</button></section>')
- const clear=$('colorClear'),panel=$('colorOptions')
+ page.querySelector('.search').insertAdjacentHTML('afterend','<section class="colorFilter"><b>Kolory</b><button type="button" id="colorToggle" aria-expanded="false" aria-controls="colorOptions">Kolory</button><div id="colorOptions" class="palette" role="group" aria-label="Filtr kolorów"></div><button id="colorClear">Wyczyść kolory</button></section>')
+ const clear=$('colorClear'),panel=$('colorOptions'),toggle=$('colorToggle')
+ toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'))
  function paint(){
  clear.disabled=!selectedColors.length
+ toggle.textContent=selectedColors.length?'Kolory ('+selectedColors.length+')':'Kolory'
  const options=paletteOf(d)
  colorChoices(panel,[...selectedColors.filter(c=>!options.includes(c)),...options].slice(0,25),selectedColors,change)
  }
@@ -13965,7 +13992,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.4.2 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.4.3 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
