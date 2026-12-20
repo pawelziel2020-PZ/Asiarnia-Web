@@ -2,7 +2,7 @@
   "name": "Asiarnia",
   "short_name": "Asiarnia",
   "lang": "pl",
-  "start_url": "./",
+  "start_url": "./?app=3",
   "scope": "./",
   "id": "./",
   "display": "standalone",

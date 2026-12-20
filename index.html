@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>Asiarnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="3.1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>Asiarnia • Rekwizyty</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6f6;color:#292929;font:18px/1.45 "Segoe UI",sans-serif}button,input,select{font:inherit;color:inherit;background:white;border:1px solid #ccc;padding:12px 16px;border-radius:14px;max-width:100%;min-height:50px}button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:9px}button:hover{box-shadow:0 0 0 2px #626262}svg{width:24px;height:24px;flex:none}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:white;padding:22px 5%;border-bottom:1px solid #ddd}strong{font-size:30px;letter-spacing:-1px;margin-right:auto;display:flex;align-items:center;gap:10px}strong svg{background:#ddd;width:46px;height:46px;padding:8px;border-radius:15px}main{max-width:1480px;padding:28px 5%;margin:auto}nav{gap:6px}nav button{background:transparent;border:none;color:#454545}.active,.blue{background:#ddd;color:#303030;border-color:transparent}.blue{background:#333}h1{font-size:34px;letter-spacing:-1px;margin:26px auto 20px 0}h2{margin:12px 0}small{color:#585858;font-size:16px;font-weight:500}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(213px,1fr));gap:20px;margin:20px 0}.card{display:block;text-align:left;overflow:hidden;padding:0;border:1px solid #ddd;box-shadow:0 3px 8px #22222208;border-radius:19px;overflow-wrap:anywhere}.pic,img{width:100%;aspect-ratio:1;display:grid;place-items:center;object-fit:contain;background:#eee;font-size:96px}.pic span{filter:drop-shadow(0 10px 7px #44302026)}.info{padding:14px}.tag{display:inline-flex;align-items:center;gap:6px;color:#333;background:#e9e9e9;padding:5px 10px;border-radius:9px;font-size:16px;margin-top:8px}.tag svg{width:19px}.out{background:#ffebcd;color:#794610}dialog{border:0;border-radius:24px;padding:24px;width:min(510px,96%);color:inherit}dialog::backdrop{background:#15151585}.close{float:right;padding:10px;min-height:44px}dialog img,dialog .pic{max-height:31vh;margin:12px auto;border-radius:12px}dialog input,dialog select,dialog button:not(.close){width:100%;margin:5px 0}label{display:block;margin:12px 0}.danger{color:#992e32}.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mini button{position:relative;padding:0}.mini img{margin:0}.mini b{position:absolute;right:2px;top:2px;background:white;border-radius:30px;padding:0 8px}#labels{display:none}.notice{background:#eee;padding:12px 16px;border-radius:14px;margin-top:20px}.notice button{margin-left:auto;font-size:16px}.empty{text-align:center;padding:38px 0}#query{width:100%;padding-left:48px}.search{position:relative}.search svg{position:absolute;left:14px;top:14px}#msg{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#292929;color:white;border-radius:14px;padding:12px}#msg:empty{display:none}
 @media(max-width:720px){header{padding:14px;gap:8px}strong{width:100%;font-size:26px}header button{flex:1;font-size:16px;padding:12px 6px}main{padding:14px}nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{flex-direction:column;padding:7px 0;gap:3px;font-size:15px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pic{font-size:66px}.info{padding:11px;font-size:17px}.tag{padding:4px 6px;font-size:15px}h1{font-size:26px;margin:12px auto 4px 0}.notice{font-size:16px}.notice button{margin:0}.row{gap:7px}dialog{padding:16px}}
@@ -12792,7 +12792,7 @@ modal.close();alert('Hasło zostało zmienione.')
 let installEvent
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e})
 window.addEventListener('appinstalled',()=>{installEvent=null;statusText('Zainstalowano Asiarnię')})
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
 async function installApp(){
 if(matchMedia('(display-mode: standalone)').matches)return alert('Asiarnia działa jako aplikacja.')
 if(installEvent){const e=installEvent;installEvent=null;await e.prompt();return}
@@ -12842,6 +12842,26 @@ statusText('Kopia ZIP gotowa')
 finally{busy=false;refresh()}
 }
 
+const releaseId=document.querySelector('meta[name=asiarnia-release]').content
+let checkingApp=false,checkedAt=0
+async function checkApp(manual=false){
+if(location.protocol!=='https:'||checkingApp||(!manual&&Date.now()-checkedAt<60000))return
+checkingApp=true;checkedAt=Date.now()
+try{
+const response=await fetch('./?update='+Date.now(),{cache:'no-store'})
+if(!response.ok)throw Error()
+const id=(await response.text()).match(/<meta name="asiarnia-release" content="([^"]+)"/)?.[1]
+if(!id)throw Error()
+if(id===releaseId){if(manual)alert('Masz aktualną wersję Asiarni ('+releaseId+').');return}
+if(modal.open||busy||draft.length||document.hidden){checkedAt=0;return}
+if(manual||confirm('Dostępna jest nowa wersja Asiarni. Wczytać ją teraz?'))location.replace('./?v='+encodeURIComponent(id))
+}catch{if(manual)alert('Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem.')}
+finally{checkingApp=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&owner)checkApp()})
+window.addEventListener('pageshow',e=>{if(e.persisted&&owner)checkApp()})
+
+
 function pop(html){modal.innerHTML=btn(icon('X'),'modal.close()','close')+html;modal.showModal();modal.scrollTop=0}
 function go(i,f=''){p=i;filter=f;modal.close();render();scrollTo(0,0)}
 const live=()=>d.items.filter(x=>!x.deleted),boxes=()=>[...new Set(live().map(x=>x.box))].sort(),pic=x=>x.thumb?'<img loading=lazy decoding=async src="'+esc(x.thumb)+'">':x.src?'<img loading=lazy src="'+x.src+'">':x.id&&!x.emoji?'<img alt=Zdjęcie src="./aparat-192.png">':'<div class=pic style="background:radial-gradient(ellipse at 40% 30%,#fff9,'+['#ddd7ca','#ddd','#e8d9d4','#d6e1d9'][x.id%4]+')"><span>'+x.emoji+'</span></div>'
@@ -12856,7 +12876,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<div class=row>'+btn(icon('Download')+'Zainstaluj Asiarnię','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore accept=".zip" onchange="importZip(this.files[0])">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';return}
+if(p===5){page.innerHTML+='<div class=row>'+btn(icon('Download')+'Zainstaluj Asiarnię','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore accept=".zip" onchange="importZip(this.files[0])">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>Asiarnia 3.1 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';return}
 if(list&&!filter){page.innerHTML+='<div class=grid>'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn(pic(b[0])+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>Rekwizyty • '+b.length+'</small></div>','go(p,groups['+i+'])','card')}).join('')+'</div>'+(p!==1?'<p>Otwórz zdjęcie w galerii i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Dodaj zdjęcia, aby utworzyć pierwszy karton.');return}
 page.innerHTML+='<div class=search>'+icon('Search')+'<input id=query placeholder="Szukaj nazwy lub numeru kartonu"></div><p id=count></p><div id=cards class=grid></div>'
 function draw(){let b=a.filter(x=>[x.name,x.box,...x.tags,...x.sessions].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));$('count').textContent='Rekwizyty • '+b.length+(p===4?'   /   Do zabrania • '+b.filter(x=>!x.out).length:'');cards.innerHTML=b.map(x=>btn(pic(x)+'<div class=info>'+esc(x.name)+'<br><span class="tag '+(x.out?'out':'')+'">'+icon(x.out?'PackageOpen':'Package')+(x.out?'Odłóż do ':'Karton ')+x.box+'</span></div>','detail('+x.id+')','card')).join('')||'<p>'+(p===2?'Wszystko na miejscu.':'Brak zdjęć.')+'</p>'}
