@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.4.0"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.4.1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -143,6 +143,10 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 #analysisProgress{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:12;padding:12px 18px;font-size:16px;border-radius:15px;color:white;background:#383838;box-shadow:0 3px 14px #0002;width:max-content;max-width:92vw;pointer-events:none}
 .samplePreview{gap:4px}
 @media print{#analysisProgress{display:none}}
+
+.palette.deleting button:disabled{opacity:.42;cursor:not-allowed}
+.palette.deleting button:disabled::after{display:none}
+#itemColors .removeSample:disabled{opacity:.5;box-shadow:none}
 </style>
 <header><div class="headerInner"><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
 <main><nav id=tabs></nav><div id=sync role=status data-tone=blue>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
@@ -12852,12 +12856,23 @@ const colorPalette=new Map([
 const validSample=c=>typeof c==='string'&&(colorPalette.has(c)||/^#[0-9a-f]{6}$/.test(c))
 function paletteOf(state){
  const list=state?.palette
- return Array.isArray(list)&&list.length>0&&list.length<=25&&new Set(list).size===list.length&&list.every(validSample)?list:[...colorPalette.keys()]
+ const own=Array.isArray(list)?[...new Set(list.filter(c=>validSample(c)&&!colorPalette.has(c)))]:[]
+ return [...colorPalette.keys(),...own.slice(0,25-colorPalette.size)]
 }
 const validColors=list=>Array.isArray(list)&&list.length>0&&list.length<=3&&new Set(list).size===list.length&&list.every(validSample)
 const colorsOf=x=>validColors(x.colors)?x.colors:[]
 const colorFields=x=>validColors(x.colors)?{colors:x.colors,manualColors:x.manualColors===true,colorVersion:x.colorVersion===3?3:2,colorKey:typeof x.colorKey==='string'?x.colorKey.slice(0,350):''}:{}
 const colorsReady=(x,options=paletteOf(d))=>validColors(x.colors)&&(x.manualColors===true||x.colorVersion===3&&x.colorKey===paletteKey(options))
+function removeAssignments(state,previous){
+ if(!previous)return state
+ const options=paletteOf(state),removed=paletteOf(previous).filter(c=>!colorPalette.has(c)&&!options.includes(c))
+ if(!removed.length)return state
+ return {...state,items:state.items.map(x=>{
+ const current=colorsOf(x),colors=current.filter(c=>!removed.includes(c))
+ if(colors.length===current.length)return x
+ return {...x,colors,manualColors:colors.length>0&&x.manualColors===true,colorKey:''}
+ })}
+}
 function propTitle(x){
  const dots=colorsOf(x).map(c=>'<button type="button" class="colorJump" title="'+c+'" aria-label="Pokaż wszystkie rekwizyty · '+c+'" onclick="findColors([this.title])">'+swatch(c)+'</button>').join('')
  return '<span class="propTitle"><span class="propName">'+esc(x.name)+'</span>'+(dots?'<span class="propDots">'+dots+'</span>':'')+'</span>'
@@ -13109,14 +13124,14 @@ function colorChoices(el,options,chosen,update,limit=25,remove=false){
  for(const c of options){
  const b=document.createElement('button')
  b.type='button';b.innerHTML=swatch(c)
- const label=(remove?'Usuń próbkę · ':'')+c
+ const label=(remove?(colorPalette.has(c)?'Kolor podstawowy · ':'Usuń próbkę · '):'')+c
  b.title=label;b.setAttribute('aria-label',label)
  b.onclick=()=>{
  const next=chosen.includes(c)?chosen.filter(v=>v!==c):chosen.concat(c)
  if(remove||next.length<=limit)update(next,c)
  }
  b.setAttribute('aria-pressed',String(chosen.includes(c)))
- b.disabled=!remove&&chosen.length>=limit&&!chosen.includes(c)
+ b.disabled=remove?colorPalette.has(c):chosen.length>=limit&&!chosen.includes(c)
  el.append(b)
  }
 }
@@ -13144,23 +13159,31 @@ function colorResults(rows){
 }
 function colorEditor(x){
  const root=$('itemColors'),get=sel=>root.querySelector(sel)
- let analyzedKey=x.colorKey||'',chosen=colorsOf(x),manual=x.manualColors===true,options=paletteOf(d).slice(),removing=false
+ let autoAfterRemoval=false,analyzedKey=x.colorKey||'',chosen=colorsOf(x),manual=x.manualColors===true,options=paletteOf(d).slice(),removing=false
  const picker=get('.picker'),canvas=get('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
  let sample=null
  function paint(){
  get('.samples').innerHTML=chosen.map(swatch).join('')
  get('.samples').setAttribute('aria-label',chosen.join(', '))
  get('.similar').disabled=!chosen.length
- get('.hint').textContent=removing?'Wskaż próbkę do usunięcia.':chosen.length===3?'Wybrano 3 kolory. Odznacz jeden, aby wybrać inny.':'Wybierz od 1 do 3 kolorów.'
+ get('.hint').textContent=removing?'Wskaż własną próbkę. Kolory podstawowe są chronione.':autoAfterRemoval&&!chosen.length?'Po zapisaniu kolory zostaną rozpoznane ze zdjęcia.':chosen.length===3?'Wybrano 3 kolory. Odznacz jeden, aby wybrać inny.':'Wybierz od 1 do 3 kolorów.'
  get('.size').textContent=options.length+' / 25'
  get('.removeSample').textContent=removing?'Zakończ usuwanie':'Usuń próbkę'
- get('.removeSample').disabled=options.length<=1
+ get('.removeSample').disabled=options.every(c=>colorPalette.has(c))
  get('.newSample').disabled=options.length>=25
  get('.palette').classList.toggle('deleting',removing)
  colorChoices(get('.palette'),options,chosen,(next,c)=>{
  if(removing){
- if(options.length<=1||!confirm('Usunąć próbkę z palety? Kolor pozostanie na dotychczasowych rekwizytach.'))return
+ if(colorPalette.has(c))return
+ const affected=d.items.filter(item=>colorsOf(item).includes(c))
+ const trash=affected.filter(item=>item.deleted).length
+ const warning=affected.length?'Liczba rekwizytów z tą próbką: '+affected.length+(trash?' (w tym w koszu: '+trash+')':'')+'. Po zapisaniu kolor zostanie z nich usunięty. Jeśli był jedynym kolorem, aplikacja ponownie rozpozna barwy ze zdjęcia.':'Próbka nie jest przypisana do żadnego zapisanego rekwizytu.'
+ if(!confirm(warning+'\n\nUsunąć próbkę z palety?'))return
  options=options.filter(v=>v!==c);removing=false
+ if(chosen.includes(c)){
+ chosen=chosen.filter(v=>v!==c)
+ if(!chosen.length){manual=false;autoAfterRemoval=true;analyzedKey=''}
+ }
  }else{chosen=next;manual=true}
  paint()
  },3,removing)
@@ -13219,7 +13242,7 @@ function colorEditor(x){
  findColors(chosen)
  }
  paint()
- const read=()=>validColors(chosen)?{colors:chosen,manualColors:manual,colorVersion:3,colorKey:manual?'':analyzedKey}:colorsOf(x).length?null:{}
+ const read=()=>validColors(chosen)?{colors:chosen,manualColors:manual,colorVersion:3,colorKey:manual?'':analyzedKey}:autoAfterRemoval?{colors:[],manualColors:false,colorKey:''}:colorsOf(x).length?null:{}
  read.palette=()=>options
  return read
 }
@@ -13307,6 +13330,9 @@ async function local(k,value){
  })
 }
 async function commit5(state,remote,n){
+ const prior=d
+ state=removeAssignments(state,prior)
+ if(remote!==base&&n)state=removeAssignments(state,remote)
  const db=await database,token=crypto.randomUUID()
  await new Promise((ok,no)=>{
  const t=db.transaction('local','readwrite'),s=t.objectStore('local'),k=key5('state'),r=s.get(k)
@@ -13316,6 +13342,7 @@ async function commit5(state,remote,n){
  }
  t.oncomplete=ok;t.onabort=()=>no(t.error||Error('tab'))
  })
+ if(prior)selectedColors=selectedColors.filter(c=>!paletteOf(prior).includes(c)||paletteOf(state).includes(c))
  stamp=token;d=state;base=remote;changes=n;revision=remote.rev
 }
 function adopt(s){stamp=s.stamp;d=s.d;base=s.base;changes=s.changes;revision=base.rev;conflict=null}
@@ -13920,7 +13947,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.4.0 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.4.1 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
