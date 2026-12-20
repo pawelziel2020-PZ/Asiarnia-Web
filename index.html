@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.0.0"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.0.1"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -40,8 +40,8 @@ body.compact .moveRow{top:50px}
 .availability button{border:0;background:transparent;min-height:44px;padding:9px 14px;font-size:16px;border-radius:12px}
 .availability button[aria-pressed=true]{background:#383838;color:white}
 @media (hover:hover) and (pointer:fine){
-.card{transition:transform 210ms ease-out,box-shadow 210ms ease-out}
-.card:hover{transform:translate(4px,-6px);box-shadow:0 9px 20px #0000001f,0 2px 6px #0000000a}
+.card{transition:transform 105ms ease-out,box-shadow 105ms ease-out,border-color 105ms ease-out}
+.card:hover{border-color:var(--burgundy);transform:translate(4px,-6px);box-shadow:0 9px 20px #0000001f,0 2px 6px #0000000a}
 }
 body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none}.motionPref{display:flex;align-items:center;gap:12px;width:fit-content;cursor:pointer;margin-top:24px}.motionPref input{width:22px;height:22px;min-height:0}
 
@@ -13269,13 +13269,12 @@ function availability(){
 const cartons=p===1&&!filter
 if(!cartons&&p!==0)return
 const control=document.createElement('div')
-control.className='availability'+(cartons?' boxFilter':'')
+control.className='availability boxFilter'
 control.setAttribute('role','group')
 control.setAttribute('aria-label',cartons?'Filtr kartonów':'Filtr rekwizytów')
 const labels=cartons?['Wszystkie','W komplecie','Otwarte','Puste']:['Wszystkie','W kartonach']
 control.innerHTML=labels.map(t=>'<button type="button">'+t+'</button>').join('')
-if(cartons)page.querySelector('.boxGrid').before(control)
-else page.querySelector('h1').after(control)
+page.querySelector(cartons?'.boxGrid':'#cards').before(control)
 function update(){
 Array.from(control.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===(cartons?boxMode:Number(inBoxesOnly)))))
 if(cartons){
@@ -13325,7 +13324,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.0.0 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.0.1 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
 page.innerHTML+='<div class=search>'+icon('Search')+'<input id=query placeholder="Szukaj nazwy lub numeru kartonu"></div><div class="moveRow"><small id=count></small><div id=moveBar></div></div><div id=cards class=grid></div>'
