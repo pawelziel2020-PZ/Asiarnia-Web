@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="4.2"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="4.3"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -74,7 +74,7 @@ body.compact .moveRow{top:50px}
 .propCard.selectable .propActions{display:none}
 @container(max-width:205px){.propActions{padding:0 6px 9px;gap:4px}.propActions .tag{font-size:14px;padding:4px 6px}.boxLabel svg{display:none}}
 @container(max-width:159px){.propActions .boxLabel{text-align:center;flex:1;justify-content:center}.boxLabel span{max-width:46px}.propActions .quickTake{padding-inline:5px}}
-</style>
+.boxGrid .card[hidden]{display:none}.returnAll{background:var(--burgundy);color:white;border-color:var(--burgundy)}.boxFilter{max-width:100%}.boxFilter button{white-space:nowrap}@media(max-width:520px){.availability.boxFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.boxFilter button{padding-inline:4px;white-space:normal}}@media print{.boxGrid .card[hidden]{display:none}}</style>
 <header><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></header>
 <main><nav id=tabs></nav><div id=sync role=status>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
@@ -13057,23 +13057,46 @@ return b=>{visible=b;decorate()}
 
 let groups=[]
 let inBoxesOnly=false
+let boxMode=0
 function availability(){
-if(p!==0)return
+const cartons=p===1&&!filter
+if(!cartons&&p!==0)return
 const control=document.createElement('div')
-control.className='availability'
+control.className='availability'+(cartons?' boxFilter':'')
 control.setAttribute('role','group')
-control.setAttribute('aria-label','Filtr rekwizytów')
-control.innerHTML='<button type="button">Wszystkie</button><button type="button">W kartonach</button>'
-page.querySelector('h1').after(control)
-function update(){Array.from(control.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===Number(inBoxesOnly))))}
+control.setAttribute('aria-label',cartons?'Filtr kartonów':'Filtr rekwizytów')
+const labels=cartons?['Wszystkie','W komplecie','Otwarte','Puste']:['Wszystkie','W kartonach']
+control.innerHTML=labels.map(t=>'<button type="button">'+t+'</button>').join('')
+if(cartons)page.querySelector('.boxGrid').before(control)
+else page.querySelector('h1').after(control)
+function update(){
+Array.from(control.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===(cartons?boxMode:Number(inBoxesOnly)))))
+if(cartons){
+let shown=0
+for(const card of page.querySelectorAll('.boxGrid .card')){
+const mode=card.classList.contains('boxOpen')?2:card.querySelector('.emptyBox')?3:1
+card.hidden=boxMode!==0&&mode!==boxMode
+if(!card.hidden)shown++
+}
+$('noBoxes').hidden=shown>0||!groups.length
+}
+}
 update()
 Array.from(control.children).forEach((el,i)=>el.onclick=()=>{
+if(cartons){boxMode=i;update();return}
 if(inBoxesOnly===Boolean(i))return
 inBoxesOnly=Boolean(i);update()
 if($('moveBar').querySelector('small'))window.cancelPicking()
 else query.oninput()
 })
 }
+function putBackAll(){
+if(busy||p!==2)return
+const total=live().filter(x=>x.out).length
+if(!total)return
+save({...d,items:d.items.map(x=>!x.deleted&&x.out?{...x,out:false}:x)},'Odłożono rekwizyty: '+total)
+}
+
 function render(){
 const searchBefore=page.dataset.view===JSON.stringify([p,filter])?($('query')?.value||''):'';page.dataset.view=JSON.stringify([p,filter])
 if(!tabs.childElementCount)tabs.innerHTML=titles.map((t,i)=>btn(icon(symbols[i])+t,'go('+i+')')).join('')
@@ -13089,10 +13112,10 @@ if(list&&filter&&!groups.includes(filter))filter=''
 if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
-page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore accept=".zip" onchange="importZip(this.files[0])">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 4.2 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';return}
+page.innerHTML=(d.demo?'<div class="notice row">Przykładowy katalog • ilustracje zamiast zdjęć '+btn('Zacznij własny katalog','startOwn()')+'</div>':'')+'<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
+if(p===5){page.innerHTML+='<div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore accept=".zip" onchange="importZip(this.files[0])">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 4.3 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
-if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');return}
+if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
 page.innerHTML+='<div class=search>'+icon('Search')+'<input id=query placeholder="Szukaj nazwy lub numeru kartonu"></div><div class="moveRow"><small id=count></small><div id=moveBar></div></div><div id=cards class=grid></div>'
 const mark=enablePicking(a);if(!a.length)$('moveBar').hidden=true;function draw(){let b=a.filter(x=>(p!==0||!inBoxesOnly||!x.out)&&[x.name,x.box,...x.tags,...x.sessions].join(' ').toLowerCase().includes(query.value.trim().toLowerCase()));$('count').textContent='Rekwizyty • '+b.length+(p===4?'   /   Do zabrania • '+b.filter(x=>!x.out).length:'');cards.innerHTML=b.map(propCard).join('')||'<p>'+(p===2?'Wszystko na miejscu.':'Brak zdjęć.')+'</p>';mark(b)}
 availability();query.value=searchBefore;query.oninput=draw;draw()
