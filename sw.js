@@ -1,11 +1,11 @@
-const app=self.registration.scope,release='5.6',cacheName='asiarnia-shell-v'+release
+const app=self.registration.scope,release='5.6.1',cacheName='asiarnia-shell-v'+release
 const entry=new URL('./?app=3',app).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 const c=await caches.open(cacheName)
 const res=await fetch(entry,{cache:'no-store'})
-if(!res.ok||!(await res.clone().text()).includes('content="'+release+'"'))throw Error('Missing app shell')
+if(!res.ok||!(await res.clone().text()).includes('name="asiarnia-release" content="'+release+'"'))throw Error('Missing app shell')
 await c.put(app,res);await c.addAll(['./pdf-5.1.js','./aparat-192.png','./manifest.webmanifest','./ikona-192.png','./ikona-512.png','./ikona-maskable-512.png','./favicon.png?v=2'])
-await self.skipWaiting()
+
 })()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
 await self.clients.claim()
@@ -17,13 +17,6 @@ if(r.method==='GET'&&u.href.startsWith(app)&&r.mode!=='navigate'){event.respondW
 if(r.mode!=='navigate'||![app,app+'index.html'].includes(u.origin+u.pathname))return
 event.respondWith((async()=>{
 const c=await caches.open(cacheName)
-try{
-const res=await fetch(r,{cache:'no-store'})
-if(res.ok){
-if(!u.search||u.search==='?app=3')await c.put(app,res.clone()).catch(()=>{})
-return res
-}
-return (await c.match(app))||res
-}catch{return (await c.match(app))||Response.error()}
+return (await c.match(app))||Response.error()
 })())
 })
