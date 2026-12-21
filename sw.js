@@ -1,4 +1,4 @@
-const app=self.registration.scope,release='5.6.1',cacheName='asiarnia-shell-v'+release
+const app=self.registration.scope,release='5.6.2',cacheName='asiarnia-shell-v'+release
 const entry=new URL('./?app=3',app).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 const c=await caches.open(cacheName)
