@@ -1,4 +1,4 @@
-const app=self.registration.scope,release='5.6.7',cacheName='asiarnia-shell-v'+release
+const app=self.registration.scope,release='6.0',cacheName='asiarnia-shell-v'+release
 const entry=new URL('./?app=3',app).href
 self.addEventListener('install',event=>event.waitUntil((async()=>{
 const c=await caches.open(cacheName)
@@ -13,6 +13,17 @@ await Promise.all((await caches.keys()).filter(k=>k!==cacheName&&/^asiarnia-shel
 })()))
 self.addEventListener('fetch',event=>{
 const r=event.request,u=new URL(r.url)
+if(r.method==='GET'&&u.href.startsWith(app+'vision/')){
+ event.respondWith((async()=>{
+ const store=await caches.open('asiarnia-vision-v1')
+ const hit=await store.match(r)
+ if(hit)return hit
+ const response=await fetch(r)
+ if(response.ok&&response.status===200)try{await store.put(r,response.clone())}catch{}
+ return response
+ })())
+ return
+}
 if(r.method==='GET'&&u.href.startsWith(app)&&r.mode!=='navigate'){event.respondWith(caches.open(cacheName).then(async c=>(await c.match(r))||fetch(r)));return}
 if(r.mode!=='navigate'||![app,app+'index.html'].includes(u.origin+u.pathname))return
 event.respondWith((async()=>{

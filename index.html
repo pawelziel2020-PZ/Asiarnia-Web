@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="5.6.7"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.0"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -85,7 +85,7 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 .syncDot.showTip .syncTip,.syncDot:focus-visible .syncTip{display:block}
 @media(hover:hover){.syncDot:hover .syncTip{display:block}}
 @media screen and (min-width:721px){
- #tabs:not(:empty){padding-right:144px}
+ #tabs:not(:empty){padding-right:188px}
  #tabs.pinned .quickActions{display:flex;top:50%;transform:translateY(-50%)}
 }
 @media screen and (min-width:721px) and (max-width:1100px){
@@ -96,7 +96,7 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 }
 @media screen and (max-width:720px){
  body.compact .quickActions{display:flex;right:5px}
- #burger{width:calc(100% - 144px);padding-right:2px}
+ #burger{width:calc(100% - 188px);padding-right:2px}
  #currentTab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 @media screen{body.compact #sync::before,#tabs.pinned+#sync::before{visibility:hidden}}
@@ -200,8 +200,43 @@ body.stillCards .card,body.stillCards .card:hover{transition:none;transform:none
 #thumbs .edit56 input,#assistant55 input:not([type=checkbox]){min-width:0;width:100%;font-size:16px}
 #assistant55,#assistant55>*{min-width:0;overflow-wrap:anywhere}
 @media(max-width:480px){#assistant55 .aiActions button{width:100%}#thumbs .head56 img{width:58px;height:58px}}
+#scan60{clear:both}
+#scan60 .stats60{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#scan60 progress{width:100%;height:6px;accent-color:var(--burgundy)}
+#scan60 label{display:flex;align-items:center;gap:8px;font-size:15px;margin:6px 0}
+#scan60 input[type=checkbox]{width:20px;height:20px;min-height:20px;margin:0}
+#scan60 .match60{display:flex;align-items:center;gap:12px;text-align:left;overflow-wrap:anywhere;padding:10px 6px}
+#scan60 .match60 img{width:76px;height:76px;object-fit:contain;background:#eee;border-radius:12px;flex:none}
+#scan60 .match60 small{display:block;color:#555;margin-top:4px}
+#scan60 h3{margin:14px 0 6px}
+#scan60 #undo60:not(:empty){padding:8px 0;background:#f4f4f4;border-radius:12px;margin:6px 0}
+
+#scan60 #finder[hidden],#scan60 [hidden]{display:none}
+#scan60 #finder video{max-height:32dvh!important}
+#scan60 button:not(.match60),dialog:has(#scan60)>.close{box-sizing:border-box;height:52px;min-height:52px;padding:0 6px;font-size:clamp(15px,4.4vw,18px);line-height:1.2}
+#scan60 button:not(.match60){width:100%;margin:5px 0}
+#scan60 .zoomBar{grid-template-columns:52px minmax(0,1fr) 44px 52px}
+#scan60 .zoomBar button:not(.match60),dialog:has(#scan60)>.close{width:52px;font-size:24px}
+#scan60 .match60{justify-content:flex-start}
+#scan60 .match60 span{min-width:0}
+#scan60 .match60 img{margin:0}
+#scan60 button.match60{min-height:94px}
+#scan60 button.match60 span{overflow-wrap:anywhere}
+#scan60 .zoomBar input{min-width:0}
+#scan60 #finder>button[hidden]{display:none}
+#scan60 .scanNote{font-size:14px;color:#555}
+#scan60 .scanList{max-height:42dvh;overflow:auto}
+@media(max-width:980px){
+ .headerInner #brand{width:100%}
+ .headerInner>button{flex:1;padding-inline:5px;font-size:16px}
+}
+@media(max-width:720px){
+ .headerInner>button{flex-direction:column;gap:4px;font-size:14px;line-height:1.2;align-self:stretch}
+}
+@media(max-width:430px){.headerInner>button{flex:1 1 0;min-width:0}}
+@media(min-width:721px) and (max-width:820px){#tabs>button{font-size:13px;padding-inline:3px}}
 </style>
-<header><div class="headerInner"><strong id=brand></strong><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
+<header><div class="headerInner"><strong id=brand></strong><button id="propScan" onclick="scanProps()"></button><button onclick="scan()" id=qr></button><button class=blue onclick="add()" id=plus></button></div></header>
 <main><nav id=tabs></nav><div id=sync role=status data-tone=blue>Łączenie…</div><section id=page></section></main><dialog id=modal></dialog><div id=labels></div><div role=status id=msg></div>
 <script>(function webpackUniversalModuleDefinition(root, factory) {
 	if(typeof exports === 'object' && typeof module === 'object')
@@ -13692,7 +13727,7 @@ async function choose5(choices){
  finally{busy=false;refresh()}
 }
 
-async function save(next,message='Zapisano',quickId=null){
+async function save(next,message='Zapisano',quickId=null,keepOpen=false){
  if(busy||revision<0)return
  if(conflict){
  const targets=byId(next)
@@ -13712,9 +13747,10 @@ async function save(next,message='Zapisano',quickId=null){
  await commit5({items,boxes:boxList(next),palette:paletteOf(next.palette?next:d)},base,changes+1,receipt?{[receipt]:true}:{})
  conflict=null
  if(message.startsWith('Zapakowano'))clearSeries()
- modal.close()
+ if(!keepOpen)modal.close()
  if(quickId===null||!$('cards')?.updateOut?.(quickId))render()
  say()
+ return true
  }catch(e){alert(e.message==='tab'?'Katalog zmieniono w innej karcie. Odśwież i powtórz zmianę.':'Nie zapisano. Sprawdź wolne miejsce na urządzeniu.')}
  finally{busy=false;if($('thumbs'))preview();refresh()}
 }
@@ -13924,6 +13960,277 @@ compactMenu.id='compactMenu'
 compactMenu.innerHTML='<button id="burger" aria-controls="drawer" aria-expanded="false" aria-label="Menu zakładek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span id="currentTab"></span></button><div id="drawer" hidden></div>'
 document.body.appendChild(compactMenu)
 const burger=$('burger'),drawer=$('drawer')
+let engine60
+async function model60(){
+ if(!engine60)engine60=(async()=>{
+ const root=new URL('vision/',location.href)
+ const {ImageEmbedder,FilesetResolver}=await import(new URL('vision_bundle.mjs',root).href)
+ const files=await FilesetResolver.forVisionTasks(root.href.slice(0,-1))
+ return ImageEmbedder.createFromOptions(files,{baseOptions:{modelAssetPath:new URL('model.tflite',root).href},l2Normalize:true})
+ })().catch(e=>{engine60=null;throw e})
+ return engine60
+}
+function describe60(model,image){
+ const input=frame(image,384)
+ const vector=c=>new Float32Array(model.embed(c).embeddings[0].floatEmbedding)
+ const center=cropped(input,1.42)
+ const features=[vector(input),vector(center)]
+ input.width=center.width=1
+ return features
+}
+function similarity60(a,b){
+ function cos(x,y){
+ let dot=0,xx=0,yy=0
+ for(let i=0;i<x.length;i++){dot+=x[i]*y[i];xx+=x[i]*x[i];yy+=y[i]*y[i]}
+ return dot/Math.sqrt(xx*yy||1)
+ }
+ return Math.max(.45*cos(a[0],b[0])+.55*cos(a[1],b[1]),.96*cos(a[0],b[1]),.96*cos(a[1],b[0]))
+}
+const featureKey60=x=>'visual-v1/'+x.photo
+async function mini60(x){
+ if(x.photo){
+ const src=photos.get(x.photo)
+ if(src)return src
+ const blob=await local(x.photo+'/mini')
+ if(blob)return urlData(blob)
+ if(navigator.onLine)return urlData(await fetch5(x.photo,'mini'))
+ }
+ return x.thumb
+}
+async function index60(x,model,valid){
+ const key=x.photo&&featureKey60(x)
+ let entry=key&&await local(key)
+ if(entry?.base)return entry
+ const src=await mini60(x)
+ if(!src||!valid())return null
+ const im=new Image()
+ im.src=src;await im.decode()
+ entry={base:describe60(model,im),views:[]}
+ if(key&&valid())await local(key,entry).catch(()=>{})
+ return entry
+}
+async function match60(photo,candidates,valid,progress){
+ const model=await model60()
+ if(!valid())return
+ const query=describe60(model,photo),best=[]
+ let missing=0
+ for(let i=0;i<candidates.length;i++){
+ if(!valid())return
+ const x=candidates[i]
+ if(i%8===0){progress(i+1,candidates.length);await new Promise(r=>setTimeout(r,0))}
+ try{
+ const e=await index60(x,model,valid)
+ if(!e){missing++;continue}
+ const score=Math.max(...[e.base,...e.views].map(v=>similarity60(query,v)))
+ best.push({x,score});best.sort((a,b)=>b.score-a.score);best.length=Math.min(3,best.length)
+ }catch{missing++}
+ }
+ return {query,best,missing}
+}
+async function verify60(photo,best,valid){
+ const references=[]
+ for(const {x} of best){
+ const src=await mini60(x)
+ if(!valid()||!src)return null
+ const im=new Image();im.src=src;await im.decode()
+ references.push(frame(im,320).toDataURL('image/jpeg',.84).split(',')[1])
+ }
+ if(!valid())return null
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),16000)
+ try{
+ const {data,error}=await client.functions.invoke('recognize-prop',{body:{mode:'match',photo:photo.toDataURL('image/jpeg',.78).split(',')[1],tags:[],references},signal:controller.signal})
+ if(error||!Number.isInteger(data?.match)||data.match<0||data.match>best.length)return null
+ return data.match
+ }finally{clearTimeout(timeout)}
+}
+icons.Scan=[['path',{d:'M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3'}],['circle',{cx:12,cy:12,r:5}]]
+$('propScan').innerHTML=icon('Scan')+'Skanuj rekwizyt'
+function scanProps(){
+ if(!owner||!d||revision<0||busy||conflict)return alert('Poczekaj na wczytanie katalogu lub rozwiąż konflikt.')
+ const user=owner,initial=live().filter(x=>x.out).length
+ let count=0,token=0,shot=null,features=null,undoTimer,locked=false
+ const outside=()=>live().filter(x=>x.out)
+ pop('<h2>Skanuj rekwizyt</h2><section id="scan60"><div class="stats60"><span id="tally60"></span><label><input id="voice60" type="checkbox">Czytaj numer</label></div><progress id="progress60"></progress><div id="undo60" role="status"></div><div id="result60" aria-live="polite"></div><div id="camera60">'+finder()+'<div id="tools"><button id="restart60">Uruchom aparat</button></div></div><div id="extra60"></div><label><input type="checkbox" id="cloud60" checked>Weryfikuj przez Gemini</label><small class="scanNote" id="note60">Gemini otrzyma kadr i do 3 miniatur. Bez internetu porównanie działa lokalnie po pobraniu modelu i miniatur.</small><button id="finish60">Zakończ skanowanie</button></section>')
+ const root=$('scan60'),result=$('result60'),cam=$('camera60'),extra=$('extra60'),voice=$('voice60'),cloud=$('cloud60'),undo=$('undo60'),snap=$('snap')
+ const active=()=>root.isConnected&&modal.open&&owner===user
+ const valid=n=>active()&&n===token
+ const sayNumber=x=>{
+ if(!voice.checked||!window.speechSynthesis)return
+ const u=new SpeechSynthesisUtterance(x.name+'. Karton '+String(x.box).split('').join(', '))
+ u.lang='pl-PL';speechSynthesis.cancel();speechSynthesis.speak(u)
+ }
+ for(const [el,key] of [[voice,'voice60'],[cloud,'cloud60']]){
+ try{const v=localStorage.getItem(key);if(v!==null)el.checked=v==='1'}catch{}
+ el.onchange=()=>{try{localStorage.setItem(key,el.checked?'1':'0')}catch{}
+ if(el===cloud)$('note60').hidden=!el.checked}
+ }
+ $('note60').hidden=!cloud.checked
+ voice.disabled=!window.speechSynthesis
+ function tally(){
+ $('tally60').textContent='Odłożono '+count+' z '+initial
+ $('progress60').max=initial||1;$('progress60').value=count
+ }
+ function button(el,text,fn,cls=''){
+ const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text
+ b.onclick=()=>{if(!locked&&active())fn()};el.append(b);return b
+ }
+ function clearShot(){
+ if(shot)shot.width=1
+ shot=null;features=null
+ }
+ function screen(title){
+ if(torchOn&&!cam.hidden)toggleTorch()
+ result.replaceChildren();extra.replaceChildren();cam.hidden=true;modal.scrollTop=0
+ const h=document.createElement('h3');h.textContent=title;result.append(h)
+ }
+ function row(x,fn,parent=result){
+ const r=fn?button(parent,'',fn,'match60'):document.createElement('div')
+ r.className='match60'
+ r.innerHTML=pic(x)+'<span>'+esc(x.name)+'<small>Karton '+esc(String(x.box))+(x.out?'':' · Już odłożony')+'</small></span>'
+ if(!fn)parent.append(r)
+ loadVisible()
+ }
+ function actions(all){
+ button(result,'Rozpoznaj rekwizyt',()=>ready(true),'blue')
+ button(result,'Wybierz ręcznie',()=>manual(all))
+ if(!all&&shot)button(result,'Szukaj w całym katalogu',()=>analyze(true))
+ }
+ function manual(all=false){
+ stopLens();token++;screen(all?'Cały katalog':'Poza kartonem')
+ const input=document.createElement('input');input.placeholder='Szukaj nazwy lub kartonu';result.append(input)
+ const list=document.createElement('div');list.className='scanList';result.append(list)
+ input.oninput=()=>{
+ list.replaceChildren()
+ const q=input.value.toLowerCase(),items=(all?live():outside()).filter(x=>(x.name+' '+x.box).toLowerCase().includes(q))
+ let i=0
+ function more(){
+ const stop=Math.min(i+24,items.length)
+ while(i<stop){const x=items[i++];row(x,()=>choose(x,false),list)}
+ if(i<items.length){const b=button(list,'Pokaż więcej',()=>{b.remove();more()})}
+ }
+ more();if(!items.length)list.textContent='Brak wyników'
+ }
+ input.oninput()
+ if(!all)button(result,'Cały katalog',()=>manual(true))
+ button(result,'Wróć do aparatu',()=>ready(true))
+ }
+ function choose(x,learn){
+ screen(x.out?'Potwierdź rekwizyt':'Rekwizyt jest już w kartonie')
+ row(x);sayNumber(x)
+ if(x.out){
+ button(result,'Odłóż do '+x.box,()=>put(x,x.box,learn),'returnProp')
+ button(result,'Odłóż do innego kartonu',()=>{
+ screen('Wybierz karton');row(x)
+ const select=document.createElement('select')
+ select.setAttribute('aria-label','Karton docelowy')
+ select.add(new Option('Wybierz numer',''))
+ for(let i=1;i<=99;i++)if(num(i)!==x.box)select.add(new Option('Karton '+num(i)+(boxes().includes(num(i))?'':' · nowy'),num(i)))
+ result.append(select)
+ const confirm=button(result,'Odłóż',()=>put(x,select.value,learn),'returnProp')
+ confirm.disabled=true;select.onchange=()=>{confirm.disabled=!select.value;confirm.textContent='Odłóż do '+select.value}
+ button(result,'Anuluj',()=>choose(x,learn))
+ })
+ }
+ button(result,'To nie ten rekwizyt',()=>manual(false))
+ button(result,'Rozpoznaj rekwizyt',()=>ready(true),'blue')
+ if(shot)button(result,'Szukaj w całym katalogu',()=>analyze(true))
+ }
+ async function put(x,box,learn){
+ if(locked||busy||!x.out||!/^\d{2}$/.test(box)||box==='00'||!live().some(y=>y.id===x.id&&same5(y,x)))return
+ locked=true
+ const updated={...x,box,out:false},key=x.photo&&featureKey60(x),view=features
+ try{
+ if(!await save({...d,boxes:[...new Set([...boxes(),box])],items:d.items.map(y=>y.id===x.id?updated:y)},'Odłożono',null,true))return
+ if(!active())return
+ count++;clearTimeout(undoTimer)
+ let prior
+ if(learn&&view&&key){
+ try{
+ prior=await local(key)
+ if(prior&&active())await local(key,{...prior,views:[view,...prior.views].slice(0,3)})
+ }catch{}
+ }
+ if(!active())return
+ undo.textContent='Odłożono do '+box+' '
+ button(undo,'Cofnij',async()=>{
+ if(!live().some(y=>y.id===x.id&&same5(y,updated)))return
+ locked=true
+ try{
+ if(!await save({...d,items:d.items.map(y=>y.id===x.id?x:y)},'Cofnięto',null,true))return
+ if(prior&&active())await local(key,prior).catch(()=>{})
+ if(active()){count--;undo.replaceChildren();ready()}
+ }finally{locked=false}
+ })
+ undoTimer=setTimeout(()=>undo.replaceChildren(),9000)
+ ready()
+ }finally{locked=false}
+ }
+ function ready(force=false){
+ token++;clearShot();tally();screen('')
+ if(!outside().length&&!force){
+ stopLens();screen(initial?'Wszystkie rekwizyty odłożone':'Brak wyjętych rekwizytów')
+ button(result,'Skanuj cały katalog',()=>ready(true),'blue')
+ button(result,'Wybierz ręcznie',()=>manual(true));return
+ }
+ result.replaceChildren();cam.hidden=false
+ snap.disabled=false
+ button(extra,'Wybierz ręcznie',()=>manual(!outside().length))
+ if(!stream)startLens()
+ }
+ async function analyze(all){
+ const n=++token
+ screen('Porównuję zdjęcia…')
+ const info=document.createElement('p');result.append(info)
+ button(result,'Anuluj',()=>ready(true))
+ try{
+ const found=await match60(shot,all?live():outside(),()=>valid(n),(i,total)=>info.textContent=i+' z '+total)
+ if(!valid(n))return
+ const {query,best,missing}=found
+ features=query
+ let vote=null
+ const online=navigator.onLine&&cloud.checked
+ if(best.length&&online){
+ info.textContent='Weryfikuję podobieństwo…'
+ vote=await verify60(shot,best,()=>valid(n)&&cloud.checked).catch(()=>null)
+ }
+ if(!valid(n))return
+ const winner=vote>0?best[vote-1]:null
+ const close=best.length>1&&best[0].score-best[1].score<.035
+ if(winner&&winner===best[0]&&winner.score>.52&&!close){choose(winner.x,true);return}
+ const options=vote===0?[]:best.filter(b=>b.score>.45||b===winner)
+ screen(options.length?'Znaleziono podobne rekwizyty':'Rekwizyt nierozpoznany')
+ if(vote===null&&best.length)result.append('Porównanie lokalne. Wybierz pasujące zdjęcie.')
+ if(missing)result.append(' Brak miniatur: '+missing+'.')
+ for(const b of options)row(b.x,()=>choose(b.x,true))
+ if(!options.length)result.append(' Spróbuj z innego ujęcia.')
+ actions(all)
+ }catch(e){
+ if(!valid(n))return
+ screen('Porównanie niedostępne')
+ result.append('Przy pierwszym użyciu połącz się z internetem, aby pobrać model. Możesz też wybrać ręcznie.')
+ actions(all)
+ }
+ }
+ snap.textContent='Rozpoznaj rekwizyt'
+ $('finder').lastElementChild.hidden=true
+ snap.onclick=()=>{
+ if(!stream||locked||snap.disabled)return
+ const v=$('lens')
+ if(!v.videoWidth||v.readyState<2)return
+ const c=cropped(v,magnification)
+ if(!visibleFrame(c)){c.width=1;$('camNote').textContent='Za ciemno. Spróbuj ponownie.';return}
+ shot=frame(c,512);c.width=1
+ analyze(!outside().length)
+ }
+ $('restart60').onclick=()=>startLens()
+ $('finish60').onclick=()=>modal.close()
+ modal.addEventListener('close',()=>{
+ token++;clearShot();clearTimeout(undoTimer);window.speechSynthesis?.cancel()
+ if(root.isConnected)root.remove()
+ if(owner===user)refresh()
+ },{once:true})
+ ready()
+}
 const statusDescriptions={
  green:'Zsynchronizowano',
  orange:'Brak internetu lub oczekujące zmiany',
@@ -13933,7 +14240,7 @@ const statusDescriptions={
 function quickActions(parent){
  const group=document.createElement('div')
  group.className='quickActions'
- for(const [label,symbol,action] of [['Skanuj QR','ScanQrCode','qr'],['Dodaj zdjęcia','Plus','plus']]){
+ for(const [label,symbol,action] of [['Skanuj rekwizyt','Scan','propScan'],['Skanuj QR','ScanQrCode','qr'],['Dodaj zdjęcia','Plus','plus']]){
  const b=document.createElement('button')
  b.type='button';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=icon(symbol)
  b.onclick=()=>{closeMenu();$(action).click()}
@@ -14240,7 +14547,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML='<div class=row>'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?'Karton ':'')+filter:titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','printBoxes()'):'')+(p===1&&filter&&a.length?btn('Opróżnij','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 5.6.7 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.0 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
 if(list&&!filter){page.innerHTML+='<div class="grid boxGrid">'+groups.map((g,i)=>{let b=a.filter(x=>p===1?x.box===g:x[key].includes(g));return btn((b.length?(p===1?mosaic(b):pic(b[0])):'<div class="pic emptyBox">'+icon('PackageOpen')+'</div>')+'<div class=info>'+(p===1?'Karton ':'')+esc(g)+'<br><small>'+'Rekwizyty • '+b.length+'</small>'+(p===1?boxStatus(b):'')+'</div>','go(p,groups['+i+'])',p===1&&b.some(x=>x.out)?'card boxOpen':'card')}).join('')+'</div>'+(p!==1?'<p>W zakładce Rekwizyty otwórz zdjęcie i wpisz nazwę '+(p===3?'tagu':'sesji')+'.</p>':groups.length?'':'Wybierz „Dodaj karton” lub zapakuj zdjęcia.');if(p===1){page.innerHTML+='<p hidden id=noBoxes>Brak kartonów w tej kategorii.</p>';availability()}return}
