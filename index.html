@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.11"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.12"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -261,7 +261,6 @@ h1 #count{font-size:inherit;letter-spacing:normal;font-weight:600}
  #finder button,#scan60:has(#camera60:not([hidden]) #finder:not([hidden])) button:not(.match60){margin:0}
  #finder p{margin:4px 0;text-align:center}
  #scan60:has(#camera60:not([hidden]) #finder:not([hidden])) label{margin:0}
- #scan60 .scanNote{line-height:1.2}
 }
 @media (orientation:portrait) and (max-width:720px) and (max-height:700px){
  dialog:has(#finder:not([hidden])) #scan60:has(#camera60:not([hidden])) button:not(.match60){height:44px;min-height:44px}
@@ -313,7 +312,6 @@ h1 #count{font-size:inherit;letter-spacing:normal;font-weight:600}
 #scan60 button.match60 span{overflow-wrap:anywhere}
 #scan60 .zoomBar input{min-width:0}
 #scan60 #finder>button[hidden]{display:none}
-#scan60 .scanNote{font-size:14px;color:#555}
 #scan60 .scanList{max-height:42dvh;overflow:auto}
 @media(max-width:980px){
  .headerInner #brand{width:100%}
@@ -14166,7 +14164,7 @@ function scanProps(){
  const user=owner,initial=live().filter(x=>x.out).length
  let count=0,token=0,shot=null,features=null,undoTimer,locked=false
  const outside=()=>live().filter(x=>x.out)
- pop('<h2>Skanuj rekwizyt</h2><section id="scan60"><div class="stats60"><span id="tally60"></span><label><input id="voice60" type="checkbox">Czytaj numer</label></div><progress id="progress60"></progress><div id="undo60" role="status"></div><div id="result60" aria-live="polite"></div><div id="camera60">'+finder()+'<div id="tools"><button id="restart60">Uruchom aparat</button></div></div><div id="extra60"></div><label><input type="checkbox" id="cloud60" checked>Weryfikuj przez Gemini</label><small class="scanNote" id="note60">Gemini otrzyma kadr i do 3 miniatur. Offline korzystasz z pobranego modelu i miniatur.</small><button id="finish60">Zakończ skanowanie</button></section>')
+ pop('<h2>Skanuj rekwizyt</h2><section id="scan60"><div class="stats60"><span id="tally60"></span><label><input id="voice60" type="checkbox">Czytaj numer</label></div><progress id="progress60"></progress><div id="undo60" role="status"></div><div id="result60" aria-live="polite"></div><div id="camera60">'+finder()+'<div id="tools"><button id="restart60">Uruchom aparat</button></div></div><div id="extra60"></div><label><input type="checkbox" id="cloud60" checked>Weryfikuj przez Gemini</label><button id="finish60">Zakończ skanowanie</button></section>')
  const root=$('scan60'),result=$('result60'),cam=$('camera60'),extra=$('extra60'),voice=$('voice60'),cloud=$('cloud60'),undo=$('undo60'),snap=$('snap')
  const active=()=>root.isConnected&&modal.open&&owner===user
  const valid=n=>active()&&n===token
@@ -14226,10 +14224,8 @@ function scanProps(){
  for(const [el,key] of [[voice,'voice60'],[cloud,'cloud60']]){
  try{const v=localStorage.getItem(key);if(v!==null)el.checked=v==='1'}catch{}
  el.onchange=()=>{try{localStorage.setItem(key,el.checked?'1':'0')}catch{}
- if(el===voice){if(el.checked)unlock();else stopVoice()}
- if(el===cloud)$('note60').hidden=!el.checked}
+ if(el===voice){if(el.checked)unlock();else stopVoice()}}
  }
- $('note60').hidden=!cloud.checked
  unlock()
  root.addEventListener("click",unlock,true)
  function tally(){
@@ -14903,7 +14899,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML='<div class="row'+(p===1||p===2?' boxActions':'')+'">'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?boxHeading(filter):filter):titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(boxDescription(filter)?'Edytuj opis':'Dodaj opis','editBoxName()'):'')+(p===1&&filter&&a.some(x=>!x.out)?btn('Wyjmij wszystkie','takeAllFromBox()','returnAll'):'')+(p===1&&filter&&a.some(x=>x.out)?btn('Odłóż wszystkie','returnAllToBox()','returnAll'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','labelOptions()'):'')+(p===1&&filter&&a.length?btn('Przenieś zawartość do kosza','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.11 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.12 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count><span class=countBadge>0</span></small>');page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter)page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count></small>')
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
