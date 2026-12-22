@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.13"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.14"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -14899,7 +14899,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML='<div class="row'+(p===1||p===2?' boxActions':'')+'">'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?boxHeading(filter):filter):titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(boxDescription(filter)?'Edytuj opis':'Dodaj opis','editBoxName()'):'')+(p===1&&filter&&a.some(x=>!x.out)?btn('Wyjmij wszystkie','takeAllFromBox()','returnAll'):'')+(p===1&&filter&&a.some(x=>x.out)?btn('Odłóż wszystkie','returnAllToBox()','returnAll'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','labelOptions()'):'')+(p===1&&filter&&a.length?btn('Przenieś zawartość do kosza','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.13 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.14 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count><span class=countBadge>0</span></small>');page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter)page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count></small>')
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
@@ -15228,7 +15228,7 @@ if($('lens')){$('finder').before($('camNote'));$('lens').srcObject=null;$('finde
 modal.addEventListener('close',stopLens)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLens()})
 window.addEventListener('pagehide',stopLens)
-function finder(qr=false){return '<div id="camNote" role="status"></div><div id="finder" hidden><div class="viewport"><div class="lensCrop"><video muted playsinline autoplay id="lens"></video></div></div>'+(qr?'<p>Umieść cały kod QR w kadrze.</p>':'<div class="zoomBar"><button id="minus" aria-label="Oddal" onclick="zoomTo(magnification-.5)">−</button><input id="zoom" type="range" min="1" max="4" step="0.1" value="2" aria-label="Zoom" oninput="zoomTo(this.value)"><output id="ratio">2×</output><button aria-label="Przybliż" id="moreZoom" onclick="zoomTo(magnification+.5)">+</button><button id="lamp" aria-label="Latarka" aria-pressed="false" onclick="toggleTorch()" disabled><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14v3l-4 4v8a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-8L5 9Z M5 9h14 M12 14v2"/><path class="rays" d="M12 1v2M5 1l2 2M19 1l-2 2"/></svg></button></div><button id="snap" class="blue" disabled onclick="takeShot()">Zrób zdjęcie</button>')+btn(qr?'Zamknij skaner':'Zakończ serię','stopLens()')+'</div>'}
+function finder(qr=false){return '<div id="camNote" role="status"></div><div id="finder" hidden><div class="viewport"><div class="lensCrop"><video muted playsinline autoplay id="lens"></video></div></div><div class="zoomBar"><button id="minus" aria-label="Oddal" onclick="zoomTo(magnification-.5)">−</button><input id="zoom" type="range" min="1" max="4" step="0.1" value="2" aria-label="Zoom" oninput="zoomTo(this.value)"><output id="ratio">2×</output><button aria-label="Przybliż" id="moreZoom" onclick="zoomTo(magnification+.5)">+</button><button id="lamp" aria-label="Latarka" aria-pressed="false" onclick="toggleTorch()" disabled><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14v3l-4 4v8a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-8L5 9Z M5 9h14 M12 14v2"/><path class="rays" d="M12 1v2M5 1l2 2M19 1l-2 2"/></svg></button></div>'+(qr?'<p>Umieść cały kod QR w kadrze.</p>':'<button id="snap" class="blue" disabled onclick="takeShot()">Zrób zdjęcie</button>')+btn(qr?'Zamknij skaner':'Zakończ serię','stopLens()')+'</div>'}
 function frame(im,limit){
 const w=im.videoWidth||im.width,h=im.videoHeight||im.height
 if(!w||!h)throw Error('frame')
@@ -15239,7 +15239,7 @@ return c
 }
 function qrRead(video){
 if(!video.videoWidth)return
-const c=frame(video,720),r=jsQR(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height)
+const c=cropped(video,magnification,720),r=jsQR(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height)
 if(r&&/^Asiarnia:\d{2}$/.test(r.data)){stopLens();openBox(r.data.slice(-2))}
 }
 async function startLens(qr=false){
@@ -15248,7 +15248,9 @@ let id=runId,v=$('lens')
 $('tools').hidden=true;$('finder').hidden=false;modal.scrollTop=0
 $('finder').querySelector('.viewport').append($('camNote'))
 $('camNote').textContent='Uruchamiam aparat…'
-if(!qr){zoomTo(2);$('snap').disabled=true;$('lamp').disabled=true;$('lamp').setAttribute('aria-pressed','false')}
+zoomTo(2)
+if(!qr)$('snap').disabled=true
+$('lamp').disabled=true;$('lamp').setAttribute('aria-pressed','false')
 try{
 let feed=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})
 if(id!==runId||!modal.open||!v.isConnected||document.hidden){feed.getTracks().forEach(t=>t.stop());return}
@@ -15256,8 +15258,9 @@ stream=feed;v.srcObject=feed;await v.play()
 if(id!==runId)return
 $('camNote').textContent=''
 feed.getVideoTracks()[0].onended=()=>{if(id===runId)stopLens()}
+setupCamera(feed.getVideoTracks()[0],id)
 if(qr)qrTimer=setInterval(()=>qrRead(v),400)
-else await setupCamera(feed.getVideoTracks()[0],id)
+
 }catch(e){if(id!==runId)return;stopLens();$('camNote').textContent=e.name==='NotAllowedError'?'Zezwól na aparat w ustawieniach tej strony lub wybierz zdjęcia z galerii.':'Aparat niedostępny. Zamknij inne aplikacje używające aparatu lub wybierz zdjęcia.'}
 }
 function appendFrame(c){
@@ -15285,14 +15288,14 @@ const lamp=$('lamp')
 lamp.disabled=!supported
 lamp.title=supported?'Włącz latarkę':'Latarka niedostępna'
 lamp.setAttribute('aria-pressed','false')
-$('snap').disabled=false
+if($('snap'))$('snap').disabled=false
 }
 async function toggleTorch(){
 const id=runId,lamp=$('lamp'),track=stream?.getVideoTracks()[0]
 if(!track||lamp.disabled||track.readyState!=='live')return
 const torch=!torchOn
 lamp.disabled=true
-$('snap').disabled=true
+if($('snap'))$('snap').disabled=true
 $('camNote').textContent=''
 try{
 await track.applyConstraints({advanced:[{torch}]})
@@ -15305,14 +15308,14 @@ if(id!==runId)return
 if(!torch){stopLens();$('camNote').textContent='Zatrzymano aparat, żeby wyłączyć latarkę.'}
 else $('camNote').textContent='Nie można włączyć latarki w tej przeglądarce.'
 }finally{
-if(id===runId){lamp.disabled=false;$('snap').disabled=false}
+if(id===runId){lamp.disabled=false;if($('snap'))$('snap').disabled=false}
 }
 }
 
-function cropped(im,z){
+function cropped(im,z,limit=1000){
 const w=im.videoWidth||im.width,h=im.videoHeight||im.height
 if(!w||!h)throw Error('empty')
-let c=document.createElement('canvas'),s=Math.min(1,1000/Math.max(w,h))
+let c=document.createElement('canvas'),s=Math.min(1,limit/Math.max(w,h))
 c.width=Math.round(w*s);c.height=Math.round(h*s)
 const ctx=c.getContext('2d');ctx.imageSmoothingQuality='high';ctx.drawImage(im,(w-w/z)/2,(h-h/z)/2,w/z,h/z,0,0,c.width,c.height)
 return c
