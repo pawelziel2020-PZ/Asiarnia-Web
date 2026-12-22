@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.12"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.13"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -18,7 +18,7 @@ html{overflow-y:scroll}
 .lensCrop{overflow:hidden;max-width:100%;max-height:100%}
 #lens{display:block;width:auto;height:auto;max-width:100cqw;max-height:100cqh;object-fit:contain}
 .viewport #camNote:not(:empty){position:absolute;inset:auto 0 0;background:#111b;color:white;padding:8px;text-align:center;font-size:15px}
-.zoomBar{display:grid;grid-template-columns:48px minmax(0,1fr) 44px 48px;align-items:center;gap:7px}.zoomBar button,.zoomBar input{padding:0;font-size:26px}.zoomBar output{text-align:center;font-size:17px}#lamp[aria-pressed=true]{background:#373737;color:white}#lamp:before{content:"⚡︎"}#finder button{min-height:44px;padding-block:8px}#finder[hidden]{display:none}#finder:not([hidden])~#thumbs{margin-top:10px}.emptyBox svg{width:37%;height:auto;color:#666;stroke-width:1.3}.empty .danger{font-size:16px} .boxGrid{align-items:start}.mosaic{display:grid;width:100%;aspect-ratio:1;grid-auto-rows:minmax(0,1fr);overflow:hidden;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2px;background:#ededed;min-height:0;container-type:inline-size}.tile{position:relative;min-width:0;min-height:0;overflow:hidden}.mosaic .tile>img,.mosaic .tile>.pic{height:100%;min-height:0}.boxGrid .card:has(.mosaic,.emptyBox) .info small{display:inline-block;white-space:nowrap;font-size:clamp(13px,3.8vw,16px)}.tile img,.tile .pic{aspect-ratio:1;width:100%;object-fit:contain;font-size:calc(44cqw / var(--cols));background:#f6f6f6}.tile>span{position:absolute;bottom:0;right:0;font:700 14px sans-serif;background:var(--burgundy);color:#fff;border-radius:4px;padding:1px 3px}.moveRow{position:sticky;top:0;z-index:2;background:#f6f6f6;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0}.moveRow button{font-size:16px;padding:10px;min-height:44px}#moveBar:not([hidden]){margin-left:auto;max-width:100%;justify-content:flex-end;text-align:right;display:flex;gap:6px;flex-wrap:wrap}.selectable{position:relative}.selectable:after{content:'';position:absolute;top:9px;right:9px;color:white;background:white;border:2px solid #444;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px}.selectable[aria-pressed=true]{outline:3px solid #333}.selectable[aria-pressed=true]:after{content:'✓';background:#333}#moveError{color:#850505}#destination{width:100%}#msg{z-index:4}@media screen{
+.zoomBar{display:grid;grid-template-columns:48px minmax(0,1fr) 44px 48px 48px;align-items:center;gap:5px}.zoomBar button,.zoomBar input{padding:0;font-size:26px}.zoomBar output{text-align:center;font-size:17px}#lamp[aria-pressed=true]{background:#373737;color:white}#lamp[aria-pressed=false] .rays{display:none}#lamp:disabled{opacity:.42}#finder button{min-height:44px;padding-block:8px}#finder[hidden]{display:none}#finder:not([hidden])~#thumbs{margin-top:10px}.emptyBox svg{width:37%;height:auto;color:#666;stroke-width:1.3}.empty .danger{font-size:16px} .boxGrid{align-items:start}.mosaic{display:grid;width:100%;aspect-ratio:1;grid-auto-rows:minmax(0,1fr);overflow:hidden;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2px;background:#ededed;min-height:0;container-type:inline-size}.tile{position:relative;min-width:0;min-height:0;overflow:hidden}.mosaic .tile>img,.mosaic .tile>.pic{height:100%;min-height:0}.boxGrid .card:has(.mosaic,.emptyBox) .info small{display:inline-block;white-space:nowrap;font-size:clamp(13px,3.8vw,16px)}.tile img,.tile .pic{aspect-ratio:1;width:100%;object-fit:contain;font-size:calc(44cqw / var(--cols));background:#f6f6f6}.tile>span{position:absolute;bottom:0;right:0;font:700 14px sans-serif;background:var(--burgundy);color:#fff;border-radius:4px;padding:1px 3px}.moveRow{position:sticky;top:0;z-index:2;background:#f6f6f6;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0}.moveRow button{font-size:16px;padding:10px;min-height:44px}#moveBar:not([hidden]){margin-left:auto;max-width:100%;justify-content:flex-end;text-align:right;display:flex;gap:6px;flex-wrap:wrap}.selectable{position:relative}.selectable:after{content:'';position:absolute;top:9px;right:9px;color:white;background:white;border:2px solid #444;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px}.selectable[aria-pressed=true]{outline:3px solid #333}.selectable[aria-pressed=true]:after{content:'✓';background:#333}#moveError{color:#850505}#destination{width:100%}#msg{z-index:4}@media screen{
 #tabs:not(:empty){position:sticky;top:0;z-index:6;background:#f6f6f6;padding-block:3px;margin-block:-3px}
 .moveRow{top:var(--menuTop,0px)}
 html{scroll-padding-top:calc(var(--menuTop,0px) + 10px)}
@@ -232,10 +232,10 @@ h1 #count{font-size:inherit;letter-spacing:normal;font-weight:600}
  dialog:has(#finder:not([hidden]))>.close{height:44px;min-height:44px;padding:0;width:44px}
  #scan60:has(#camera60:not([hidden]) #finder:not([hidden])){display:flex;flex-direction:column}
  #scan60 #camera60{order:-1}
- #finder:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,36vw,340px);column-gap:12px;align-items:center;align-content:center;clear:both}
+ #finder:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) clamp(264px,36vw,340px);column-gap:12px;align-items:center;align-content:center;clear:both}
  #finder .viewport,#scan60 #finder .viewport{grid-area:1/1/5/2;height:calc(100dvh - 68px);width:100%;margin:0}
  #finder>:not(.viewport){grid-column:2;min-width:0}
- #finder .zoomBar,dialog #scan60 #finder .zoomBar{grid-template-columns:44px minmax(0,1fr) 36px 44px;gap:4px}
+ #finder .zoomBar,dialog #scan60 #finder .zoomBar{grid-template-columns:44px minmax(0,1fr) 40px 44px 44px;gap:4px}
  #finder .zoomBar input{min-width:0;min-height:40px;margin:0}
  #finder button,#scan60 #finder button:not(.match60){height:44px;min-height:44px;padding:0 3px;margin:2px 0;font-size:clamp(14px,2.5vw,17px)}
  #finder .zoomBar button,#scan60 #finder .zoomBar button:not(.match60){width:44px;font-size:24px}
@@ -303,7 +303,7 @@ h1 #count{font-size:inherit;letter-spacing:normal;font-weight:600}
 #scan60 #finder .endScan{display:none}
 #scan60 button:not(.match60),dialog:has(#scan60)>.close{box-sizing:border-box;height:52px;min-height:52px;padding:0 6px;font-size:clamp(15px,4.4vw,18px);line-height:1.2}
 #scan60 button:not(.match60){width:100%;margin:5px 0}
-#scan60 .zoomBar{grid-template-columns:52px minmax(0,1fr) 44px 52px}
+#scan60 .zoomBar{grid-template-columns:52px minmax(0,1fr) 44px 52px 52px}
 #scan60 .zoomBar button:not(.match60),dialog:has(#scan60)>.close{width:52px;font-size:24px}
 #scan60 .match60{justify-content:flex-start}
 #scan60 .match60 span{min-width:0}
@@ -14899,7 +14899,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML='<div class="row'+(p===1||p===2?' boxActions':'')+'">'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?boxHeading(filter):filter):titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(boxDescription(filter)?'Edytuj opis':'Dodaj opis','editBoxName()'):'')+(p===1&&filter&&a.some(x=>!x.out)?btn('Wyjmij wszystkie','takeAllFromBox()','returnAll'):'')+(p===1&&filter&&a.some(x=>x.out)?btn('Odłóż wszystkie','returnAllToBox()','returnAll'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','labelOptions()'):'')+(p===1&&filter&&a.length?btn('Przenieś zawartość do kosza','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.12 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.13 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count><span class=countBadge>0</span></small>');page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter)page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count></small>')
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
@@ -15228,7 +15228,7 @@ if($('lens')){$('finder').before($('camNote'));$('lens').srcObject=null;$('finde
 modal.addEventListener('close',stopLens)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopLens()})
 window.addEventListener('pagehide',stopLens)
-function finder(qr=false){return '<div id="camNote" role="status"></div><div id="finder" hidden><div class="viewport"><div class="lensCrop"><video muted playsinline autoplay id="lens"></video></div></div>'+(qr?'<p>Umieść cały kod QR w kadrze.</p>':'<div class="zoomBar"><button id="minus" aria-label="Oddal" onclick="zoomTo(magnification-.5)">−</button><input id="zoom" type="range" min="1" max="4" step="0.1" value="1" aria-label="Zoom" oninput="zoomTo(this.value)"><output id="ratio">1×</output><button aria-label="Przybliż" id="moreZoom" onclick="zoomTo(magnification+.5)">+</button></div><button id="lamp" onclick="toggleTorch()" disabled>Latarka</button><button id="snap" class="blue" disabled onclick="takeShot()">Zrób zdjęcie</button>')+btn(qr?'Zamknij skaner':'Zakończ serię','stopLens()')+'</div>'}
+function finder(qr=false){return '<div id="camNote" role="status"></div><div id="finder" hidden><div class="viewport"><div class="lensCrop"><video muted playsinline autoplay id="lens"></video></div></div>'+(qr?'<p>Umieść cały kod QR w kadrze.</p>':'<div class="zoomBar"><button id="minus" aria-label="Oddal" onclick="zoomTo(magnification-.5)">−</button><input id="zoom" type="range" min="1" max="4" step="0.1" value="2" aria-label="Zoom" oninput="zoomTo(this.value)"><output id="ratio">2×</output><button aria-label="Przybliż" id="moreZoom" onclick="zoomTo(magnification+.5)">+</button><button id="lamp" aria-label="Latarka" aria-pressed="false" onclick="toggleTorch()" disabled><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14v3l-4 4v8a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-8L5 9Z M5 9h14 M12 14v2"/><path class="rays" d="M12 1v2M5 1l2 2M19 1l-2 2"/></svg></button></div><button id="snap" class="blue" disabled onclick="takeShot()">Zrób zdjęcie</button>')+btn(qr?'Zamknij skaner':'Zakończ serię','stopLens()')+'</div>'}
 function frame(im,limit){
 const w=im.videoWidth||im.width,h=im.videoHeight||im.height
 if(!w||!h)throw Error('frame')
@@ -15248,7 +15248,7 @@ let id=runId,v=$('lens')
 $('tools').hidden=true;$('finder').hidden=false;modal.scrollTop=0
 $('finder').querySelector('.viewport').append($('camNote'))
 $('camNote').textContent='Uruchamiam aparat…'
-if(!qr)$('snap').disabled=true
+if(!qr){zoomTo(2);$('snap').disabled=true;$('lamp').disabled=true;$('lamp').setAttribute('aria-pressed','false')}
 try{
 let feed=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})
 if(id!==runId||!modal.open||!v.isConnected||document.hidden){feed.getTracks().forEach(t=>t.stop());return}
@@ -15266,7 +15266,7 @@ draftKeys.push(crypto.randomUUID());draft.push(jpeg(c.toDataURL('image/jpeg',.8)
 c.width=small.width=1
 persistDraft()
 }
-let magnification=1,torchOn=false
+let magnification=2,torchOn=false
 function zoomTo(value){
 magnification=Math.min(4,Math.max(1,Number(value)))
 $('lens').style.transform='scale('+magnification+')'
@@ -15277,13 +15277,13 @@ $('moreZoom').disabled=magnification>=4
 }
 function setupCamera(track,id){
 if(id!==runId)return
-zoomTo(1)
+
 torchOn=false
 const capability=track.getCapabilities?.().torch
 const supported=capability===true||capability?.includes?.(true)
 const lamp=$('lamp')
 lamp.disabled=!supported
-lamp.textContent=supported?'Włącz latarkę':'Latarka niedostępna'
+lamp.title=supported?'Włącz latarkę':'Latarka niedostępna'
 lamp.setAttribute('aria-pressed','false')
 $('snap').disabled=false
 }
@@ -15298,7 +15298,7 @@ try{
 await track.applyConstraints({advanced:[{torch}]})
 if(id!==runId)return
 torchOn=torch
-lamp.textContent=torch?'Wyłącz latarkę':'Włącz latarkę'
+lamp.title=torch?'Wyłącz latarkę':'Włącz latarkę'
 lamp.setAttribute('aria-pressed',String(torch))
 }catch{
 if(id!==runId)return
