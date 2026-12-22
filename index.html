@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.15"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.16"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -266,6 +266,9 @@ h1 #count{font-size:inherit;letter-spacing:normal;font-weight:600}
  dialog:has(#finder:not([hidden])) #scan60:has(#camera60:not([hidden])) button:not(.match60){height:44px;min-height:44px}
  #scan60 #finder .zoomBar input{height:44px;min-height:44px}
 }
+
+.viewport .focusMark{position:absolute;pointer-events:none;transform:translate(-50%,-50%);width:56px;height:56px;border:2px solid #ffdc52;box-shadow:0 0 3px #111,inset 0 0 3px #111;border-radius:12px}
+.viewport .focusNotice{inset:8px 6px auto;transform:none;width:auto;height:auto;background:#111c;color:white;border:0;text-align:center;padding:6px;font-size:14px}
 #assistant55{display:grid;gap:8px}
 #assistant55:has(.aiGroups){margin:12px 0}
 #assistant55 [role=status]{color:#850505}
@@ -14899,7 +14902,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML='<div class="row'+(p===1||p===2?' boxActions':'')+'">'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?boxHeading(filter):filter):titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(boxDescription(filter)?'Edytuj opis':'Dodaj opis','editBoxName()'):'')+(p===1&&filter&&a.some(x=>!x.out)?btn('Wyjmij wszystkie','takeAllFromBox()','returnAll'):'')+(p===1&&filter&&a.some(x=>x.out)?btn('Odłóż wszystkie','returnAllToBox()','returnAll'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','labelOptions()'):'')+(p===1&&filter&&a.length?btn('Przenieś zawartość do kosza','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.15 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.16 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count><span class=countBadge>0</span></small>');page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter)page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count></small>')
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
@@ -15220,7 +15223,7 @@ async function resize(f,size){
 }
 
 function stopLens(){
-runId++;torchOn=false;clearInterval(qrTimer);if($('camNote'))$('camNote').textContent=''
+runId++;focusRequest++;clearFocusMark();torchOn=false;clearInterval(qrTimer);if($('camNote'))$('camNote').textContent=''
 if(stream)stream.getTracks().forEach(t=>t.stop())
 stream=null
 if($('lens')){$('finder').before($('camNote'));$('lens').srcObject=null;$('finder').hidden=true;$('tools').hidden=false}
@@ -15248,7 +15251,7 @@ let id=runId,v=$('lens')
 $('tools').hidden=true;$('finder').hidden=false;modal.scrollTop=0
 $('finder').querySelector('.viewport').append($('camNote'))
 $('camNote').textContent='Uruchamiam aparat…'
-bindPinch(v.closest('.viewport'))
+bindCameraGestures(v.closest('.viewport'))
 zoomTo(2)
 if(!qr)$('snap').disabled=true
 $('lamp').disabled=true;$('lamp').setAttribute('aria-pressed','false')
@@ -15271,7 +15274,48 @@ c.width=small.width=1
 persistDraft()
 }
 let magnification=2,torchOn=false
-function bindPinch(view){
+let focusRequest=0
+function clearFocusMark(){
+ document.querySelector('#finder .focusMark')?.remove()
+}
+async function requestFocus(view,e){
+ const track=stream?.getVideoTracks()[0],video=$('lens')
+ if(!video?.videoWidth||track?.readyState!=='live')return
+ const visible=video.parentElement.getBoundingClientRect()
+ const {clientX:x,clientY:y}=e
+ if(x<visible.left||x>visible.right||y<visible.top||y>visible.bottom)return
+ const frame=video.getBoundingClientRect(),area=view.getBoundingClientRect()
+ const point={x:(x-frame.left)/frame.width,y:(y-frame.top)/frame.height}
+ const seq=++focusRequest
+ clearFocusMark()
+ const mark=document.createElement('span')
+ mark.className='focusMark'
+ function unavailable(){
+ if(seq!==focusRequest)return
+ mark.classList.add('focusNotice')
+ mark.textContent='Wybór punktu ostrości niedostępny'
+ view.append(mark)
+ setTimeout(()=>mark.remove(),1900)
+ }
+ const modes=track.getCapabilities?.().focusMode||[]
+ const supported=navigator.mediaDevices.getSupportedConstraints?.().pointsOfInterest
+ if(!supported&&!('pointsOfInterest' in (track.getSettings?.()||{})))return unavailable()
+ const focusMode=modes.includes('continuous')?'continuous':modes.includes('single-shot')?'single-shot':null
+ if(modes.length&&!focusMode)return unavailable()
+ const options={pointsOfInterest:[point]}
+ if(focusMode)options.focusMode=focusMode
+ if(torchOn)options.torch=true
+ try{
+ await track.applyConstraints({advanced:[options]})
+ if(seq!==focusRequest)return
+ mark.style.left=(x-area.left)+'px'
+ mark.style.top=(y-area.top)+'px'
+ view.append(mark)
+ setTimeout(()=>mark.remove(),900)
+ }catch{unavailable()}
+}
+function bindCameraGestures(view){
+ let tap=null
  const fingers=new Map()
  let distance=0,initial=1
  function gap(){
@@ -15281,22 +15325,28 @@ function bindPinch(view){
  view.onpointerdown=e=>{
  if(e.pointerType!=='touch')return
  view.setPointerCapture(e.pointerId)
+ tap=fingers.size===0?e:null
  fingers.set(e.pointerId,e)
  distance=fingers.size===2?gap():0
  initial=magnification
  }
  view.onpointermove=e=>{
  if(!fingers.has(e.pointerId))return
+ if(tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)>10)tap=null
  fingers.set(e.pointerId,e)
  if(!distance)return
  const value=Math.round(10*initial*gap()/distance)/10
  if(value!==magnification)zoomTo(value)
  }
  view.onpointerup=view.onpointercancel=view.onlostpointercapture=e=>{
- if(fingers.delete(e.pointerId))distance=0
+ if(!fingers.delete(e.pointerId))return
+ distance=0
+ if(e.type==='pointerup'&&tap&&e.timeStamp-tap.timeStamp<450&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<=10)requestFocus(view,e)
+ tap=null
  }
 }
 function zoomTo(value){
+focusRequest++;clearFocusMark()
 magnification=Math.min(4,Math.max(1,Number(value)))
 $('lens').style.transform='scale('+magnification+')'
 $('zoom').value=magnification
