@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.18"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.19"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -274,7 +274,9 @@ h1 #count{font-size:inherit;letter-spacing:normal;font-weight:600}
 @media(max-width:720px){.boxPrint button{flex:1 1 100%}}
 
 @media screen and (orientation:landscape) and (pointer:coarse) and (max-height:600px){
- #tabs:not(:empty){padding-right:0}
+ body.compact>header,body.compact #tabs,body.compact #sync[data-tone=green]{display:none}
+ body.compact main{padding-top:50px}
+ body.compact #page>.row:first-child h1{margin-block:10px}
  body.compact #burger{width:calc(100% - 235px);padding-left:12px}
  #drawer:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
  #drawer button{flex-direction:row;min-height:44px}
@@ -14079,7 +14081,8 @@ window.addEventListener('pageshow',e=>{if(e.persisted&&owner)checkApp()})
 
 
 function pop(html){modal.oncancel=null;modal.editDirty=null;modal.innerHTML=btn(icon('X'),'modal.close()','close')+html;modal.showModal();modal.scrollTop=0}
-const smallScreen=matchMedia('(max-width:720px), (orientation:landscape) and (pointer:coarse) and (max-height:600px)')
+const phoneLandscape=matchMedia('(orientation:landscape) and (pointer:coarse) and (max-height:600px)')
+const smallScreen=matchMedia('(max-width:720px), '+phoneLandscape.media)
 const compactMenu=document.createElement('div')
 compactMenu.id='compactMenu'
 compactMenu.innerHTML='<button id="burger" aria-controls="drawer" aria-expanded="false" aria-label="Menu zakładek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><span id="currentTab"></span></button><div id="drawer" hidden></div>'
@@ -14500,14 +14503,17 @@ function closeMenu(){
 drawer.hidden=true
 burger.setAttribute('aria-expanded','false')
 }
-let lastMenuWidth=innerWidth
+let lastMenuWidth=innerWidth,wasLandscape=false,portraitCompact=false
 function positionMenu(){
 
 const mobile=smallScreen.matches,rect=tabs.getBoundingClientRect()
-const keepCompact=scrollY>0&&lastMenuWidth!==innerWidth&&document.body.classList.contains('compact')
+const landscape=phoneLandscape.matches
+const keepCompact=wasLandscape?portraitCompact||scrollY>0:scrollY>0&&lastMenuWidth!==innerWidth&&document.body.classList.contains('compact')
+wasLandscape=landscape
 lastMenuWidth=innerWidth
-const compact=mobile&&tabs.childElementCount>0&&(rect.bottom<=50||keepCompact)
-if(compact&&rect.bottom>50)scrollBy({top:Math.ceil(rect.bottom-50),behavior:'instant'})
+const compact=mobile&&tabs.childElementCount>0&&(landscape||rect.bottom<=50||keepCompact)
+if(!landscape)portraitCompact=compact
+if(compact&&!landscape&&rect.bottom>50)scrollBy({top:Math.ceil(rect.bottom-50),behavior:'instant'})
 if(!compact&&!drawer.hidden)closeMenu()
 document.body.classList.toggle('compact',compact)
 tabs.classList.toggle('pinned',!mobile&&rect.height>0&&rect.top<=0)
@@ -14528,8 +14534,10 @@ document.addEventListener('click',e=>{if(!compactMenu.contains(e.target))closeMe
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden){closeMenu();burger.focus()}})
 window.addEventListener('scroll',positionMenu,{passive:true})
 window.addEventListener('resize',positionMenu)
+phoneLandscape.addEventListener('change',positionMenu)
 smallScreen.addEventListener('change',positionMenu)
 new ResizeObserver(positionMenu).observe(tabs)
+new MutationObserver(()=>{if(!tabs.childElementCount)positionMenu()}).observe(tabs,{childList:true})
 function go(i,f='',fromColors=false){if(i!==p&&!fromColors){selectedColors=[]}
  const compact=document.body.classList.contains('compact')||tabs.classList.contains('pinned')
  const bar=smallScreen.matches?burger:tabs
@@ -14537,7 +14545,7 @@ function go(i,f='',fromColors=false){if(i!==p&&!fromColors){selectedColors=[]}
  closeMenu();p=i;filter=f;modal.close()
  page.style.minHeight=compact?'calc(100dvh - '+height+'px)':''
  render()
- const top=compact?Math.ceil(scrollY+page.getBoundingClientRect().top-height):0
+ const top=compact&&!phoneLandscape.matches?Math.ceil(scrollY+page.getBoundingClientRect().top-height):0
  scrollTo({top,behavior:'instant'})
  positionMenu()
 }
@@ -14904,6 +14912,7 @@ const searchBefore=(page.dataset.view===JSON.stringify([p,filter])||([3,4].inclu
 if(!tabs.childElementCount)tabs.innerHTML=titles.map((t,i)=>btn(icon(symbols[i])+t,'go('+i+')')).join('')
 updateUndoButtons()
 if(!tabs.querySelector('.quickActions'))quickActions(tabs)
+if(phoneLandscape.matches)positionMenu()
 Array.from(tabs.querySelectorAll(':scope > button')).forEach((tab,i)=>{
 tab.classList.toggle('active',p===i)
 if(p===i)tab.setAttribute('aria-current','page')
@@ -14920,7 +14929,7 @@ const printFooter=p===1&&groups.length?'<div class="row boxPrint">'+
  btn(icon('Download')+(filter?'Zawartość PDF':'Wszystkie kartony PDF'),filter?'boxSheet()':'allSheets()')+
  btn(icon('Printer')+'Etykiety A4','labelOptions()')+'</div>':''
 page.innerHTML='<div class="row'+(p===1||p===2?' boxActions':'')+'">'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?boxHeading(filter):filter):titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(boxDescription(filter)?'Edytuj opis':'Dodaj opis','editBoxName()'):'')+(p===1&&filter&&a.some(x=>!x.out)?btn('Wyjmij wszystkie','takeAllFromBox()','returnAll'):'')+(p===1&&filter&&a.some(x=>x.out)?btn('Odłóż wszystkie','returnAllToBox()','returnAll'):'')+(p===1&&filter&&a.length?btn('Przenieś zawartość do kosza','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.18 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.19 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count><span class=countBadge>0</span></small>');page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>'+printFooter;return}
 if(list&&!filter)page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count></small>')
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
