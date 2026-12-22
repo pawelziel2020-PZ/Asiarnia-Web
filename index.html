@@ -1,4 +1,4 @@
-<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.10"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
+<!doctype html><html lang=pl><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" href="./favicon.png?v=2"><meta name="asiarnia-release" content="6.2.11"><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#383838"><title>grASIArnia • Rekwizyty</title>
 <style>
 @media screen{
 html{overflow-y:scroll}
@@ -18,9 +18,7 @@ html{overflow-y:scroll}
 .lensCrop{overflow:hidden;max-width:100%;max-height:100%}
 #lens{display:block;width:auto;height:auto;max-width:100cqw;max-height:100cqh;object-fit:contain}
 .viewport #camNote:not(:empty){position:absolute;inset:auto 0 0;background:#111b;color:white;padding:8px;text-align:center;font-size:15px}
-@media (orientation:portrait) and (max-width:720px){
- .viewport{width:auto;aspect-ratio:9/16;max-width:100%}
-}.zoomBar{display:grid;grid-template-columns:48px minmax(0,1fr) 44px 48px;align-items:center;gap:7px}.zoomBar button,.zoomBar input{padding:0;font-size:26px}.zoomBar output{text-align:center;font-size:17px}#lamp[aria-pressed=true]{background:#373737;color:white}#lamp:before{content:"⚡︎"}#finder button{min-height:44px;padding-block:8px}#finder[hidden]{display:none}#finder:not([hidden])~#thumbs{margin-top:10px}.emptyBox svg{width:37%;height:auto;color:#666;stroke-width:1.3}.empty .danger{font-size:16px} .boxGrid{align-items:start}.mosaic{display:grid;width:100%;aspect-ratio:1;grid-auto-rows:minmax(0,1fr);overflow:hidden;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2px;background:#ededed;min-height:0;container-type:inline-size}.tile{position:relative;min-width:0;min-height:0;overflow:hidden}.mosaic .tile>img,.mosaic .tile>.pic{height:100%;min-height:0}.boxGrid .card:has(.mosaic,.emptyBox) .info small{display:inline-block;white-space:nowrap;font-size:clamp(13px,3.8vw,16px)}.tile img,.tile .pic{aspect-ratio:1;width:100%;object-fit:contain;font-size:calc(44cqw / var(--cols));background:#f6f6f6}.tile>span{position:absolute;bottom:0;right:0;font:700 14px sans-serif;background:var(--burgundy);color:#fff;border-radius:4px;padding:1px 3px}.moveRow{position:sticky;top:0;z-index:2;background:#f6f6f6;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0}.moveRow button{font-size:16px;padding:10px;min-height:44px}#moveBar:not([hidden]){margin-left:auto;max-width:100%;justify-content:flex-end;text-align:right;display:flex;gap:6px;flex-wrap:wrap}.selectable{position:relative}.selectable:after{content:'';position:absolute;top:9px;right:9px;color:white;background:white;border:2px solid #444;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px}.selectable[aria-pressed=true]{outline:3px solid #333}.selectable[aria-pressed=true]:after{content:'✓';background:#333}#moveError{color:#850505}#destination{width:100%}#msg{z-index:4}@media screen{
+.zoomBar{display:grid;grid-template-columns:48px minmax(0,1fr) 44px 48px;align-items:center;gap:7px}.zoomBar button,.zoomBar input{padding:0;font-size:26px}.zoomBar output{text-align:center;font-size:17px}#lamp[aria-pressed=true]{background:#373737;color:white}#lamp:before{content:"⚡︎"}#finder button{min-height:44px;padding-block:8px}#finder[hidden]{display:none}#finder:not([hidden])~#thumbs{margin-top:10px}.emptyBox svg{width:37%;height:auto;color:#666;stroke-width:1.3}.empty .danger{font-size:16px} .boxGrid{align-items:start}.mosaic{display:grid;width:100%;aspect-ratio:1;grid-auto-rows:minmax(0,1fr);overflow:hidden;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:2px;background:#ededed;min-height:0;container-type:inline-size}.tile{position:relative;min-width:0;min-height:0;overflow:hidden}.mosaic .tile>img,.mosaic .tile>.pic{height:100%;min-height:0}.boxGrid .card:has(.mosaic,.emptyBox) .info small{display:inline-block;white-space:nowrap;font-size:clamp(13px,3.8vw,16px)}.tile img,.tile .pic{aspect-ratio:1;width:100%;object-fit:contain;font-size:calc(44cqw / var(--cols));background:#f6f6f6}.tile>span{position:absolute;bottom:0;right:0;font:700 14px sans-serif;background:var(--burgundy);color:#fff;border-radius:4px;padding:1px 3px}.moveRow{position:sticky;top:0;z-index:2;background:#f6f6f6;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0}.moveRow button{font-size:16px;padding:10px;min-height:44px}#moveBar:not([hidden]){margin-left:auto;max-width:100%;justify-content:flex-end;text-align:right;display:flex;gap:6px;flex-wrap:wrap}.selectable{position:relative}.selectable:after{content:'';position:absolute;top:9px;right:9px;color:white;background:white;border:2px solid #444;border-radius:50%;width:26px;height:26px;text-align:center;line-height:26px}.selectable[aria-pressed=true]{outline:3px solid #333}.selectable[aria-pressed=true]:after{content:'✓';background:#333}#moveError{color:#850505}#destination{width:100%}#msg{z-index:4}@media screen{
 #tabs:not(:empty){position:sticky;top:0;z-index:6;background:#f6f6f6;padding-block:3px;margin-block:-3px}
 .moveRow{top:var(--menuTop,0px)}
 html{scroll-padding-top:calc(var(--menuTop,0px) + 10px)}
@@ -243,6 +241,31 @@ h1 #count{font-size:inherit;letter-spacing:normal;font-weight:600}
  #finder .zoomBar button,#scan60 #finder .zoomBar button:not(.match60){width:44px;font-size:24px}
  dialog #scan60 #finder .endScan{display:flex}
  #scan60:has(#camera60:not([hidden]) #finder:not([hidden])) #finish60{display:none}
+}
+
+@media (orientation:portrait) and (max-width:720px){
+ dialog[open]:has(#finder:not([hidden])):not(:has(#camera60[hidden])){
+  --camTop:max(6px,env(safe-area-inset-top));--camBottom:max(6px,env(safe-area-inset-bottom));
+  box-sizing:border-box;width:100%;max-width:100%;height:100dvh;max-height:100dvh;
+  padding:var(--camTop) 10px var(--camBottom);border-radius:0;display:flex;flex-direction:column;gap:4px
+ }
+ dialog:has(#finder:not([hidden])):not(:has(#camera60[hidden]))>h2{font-size:20px;line-height:52px;margin:0;padding-right:54px}
+ dialog:has(#finder:not([hidden])):not(:has(#camera60[hidden]))>.close{position:absolute;right:10px;top:var(--camTop);height:52px;width:52px}
+ #scan60:has(#camera60:not([hidden]) #finder:not([hidden])),
+ #camera60:not([hidden]):has(#finder:not([hidden])),#finder:not([hidden]){
+  display:flex;flex-direction:column;flex:1 0 auto;gap:4px
+ }
+ dialog>#finder:not([hidden]){flex:none;height:calc(100dvh - var(--camTop) - var(--camBottom) - 56px)}
+ #finder .viewport,#scan60 #finder .viewport{flex:1 0 110px;width:100%;height:auto;margin:0}
+ #finder .zoomBar input{min-width:0;margin:0}
+ #finder button,#scan60:has(#camera60:not([hidden]) #finder:not([hidden])) button:not(.match60){margin:0}
+ #finder p{margin:4px 0;text-align:center}
+ #scan60:has(#camera60:not([hidden]) #finder:not([hidden])) label{margin:0}
+ #scan60 .scanNote{line-height:1.2}
+}
+@media (orientation:portrait) and (max-width:720px) and (max-height:700px){
+ dialog:has(#finder:not([hidden])) #scan60:has(#camera60:not([hidden])) button:not(.match60){height:44px;min-height:44px}
+ #scan60 #finder .zoomBar input{height:44px;min-height:44px}
 }
 #assistant55{display:grid;gap:8px}
 #assistant55:has(.aiGroups){margin:12px 0}
@@ -14143,7 +14166,7 @@ function scanProps(){
  const user=owner,initial=live().filter(x=>x.out).length
  let count=0,token=0,shot=null,features=null,undoTimer,locked=false
  const outside=()=>live().filter(x=>x.out)
- pop('<h2>Skanuj rekwizyt</h2><section id="scan60"><div class="stats60"><span id="tally60"></span><label><input id="voice60" type="checkbox">Czytaj numer</label></div><progress id="progress60"></progress><div id="undo60" role="status"></div><div id="result60" aria-live="polite"></div><div id="camera60">'+finder()+'<div id="tools"><button id="restart60">Uruchom aparat</button></div></div><div id="extra60"></div><label><input type="checkbox" id="cloud60" checked>Weryfikuj przez Gemini</label><small class="scanNote" id="note60">Gemini otrzyma kadr i do 3 miniatur. Bez internetu porównanie działa lokalnie po pobraniu modelu i miniatur.</small><button id="finish60">Zakończ skanowanie</button></section>')
+ pop('<h2>Skanuj rekwizyt</h2><section id="scan60"><div class="stats60"><span id="tally60"></span><label><input id="voice60" type="checkbox">Czytaj numer</label></div><progress id="progress60"></progress><div id="undo60" role="status"></div><div id="result60" aria-live="polite"></div><div id="camera60">'+finder()+'<div id="tools"><button id="restart60">Uruchom aparat</button></div></div><div id="extra60"></div><label><input type="checkbox" id="cloud60" checked>Weryfikuj przez Gemini</label><small class="scanNote" id="note60">Gemini otrzyma kadr i do 3 miniatur. Offline korzystasz z pobranego modelu i miniatur.</small><button id="finish60">Zakończ skanowanie</button></section>')
  const root=$('scan60'),result=$('result60'),cam=$('camera60'),extra=$('extra60'),voice=$('voice60'),cloud=$('cloud60'),undo=$('undo60'),snap=$('snap')
  const active=()=>root.isConnected&&modal.open&&owner===user
  const valid=n=>active()&&n===token
@@ -14880,7 +14903,7 @@ if(filter)a=a.filter(x=>p===1?x.box===filter:x[key].includes(filter))
 if(p===2)a=a.filter(x=>x.out)
 if(p===4||p===2)a.sort((x,y)=>x.box.localeCompare(y.box))
 page.innerHTML='<div class="row'+(p===1||p===2?' boxActions':'')+'">'+(filter?btn(icon('ChevronLeft')+titles[p],'go(p)'):'')+'<h1>'+esc(filter?(p===1?boxHeading(filter):filter):titles[p])+'</h1>'+(p===2&&a.length?btn(icon('Package')+'Odłóż wszystkie ('+a.length+')','putBackAll()','returnAll'):'')+(p===1&&!filter?btn(icon('Plus')+'Dodaj karton','createBox()','blue'):'')+(p===1&&filter?btn(boxDescription(filter)?'Edytuj opis':'Dodaj opis','editBoxName()'):'')+(p===1&&filter&&a.some(x=>!x.out)?btn('Wyjmij wszystkie','takeAllFromBox()','returnAll'):'')+(p===1&&filter&&a.some(x=>x.out)?btn('Odłóż wszystkie','returnAllToBox()','returnAll'):'')+(p===1&&filter?btn(icon('Download')+'Zawartość PDF','boxSheet()'):'')+(p===1&&!filter&&groups.length?btn(icon('Download')+'Wszystkie kartony PDF','allSheets()'):'')+(p===1&&groups.length?btn(icon('Printer')+'Etykiety A4','labelOptions()'):'')+(p===1&&filter&&a.length?btn('Przenieś zawartość do kosza','emptyBox()','danger'):'')+'</div>'
-if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.10 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
+if(p===5){page.innerHTML+='<label class="motionPref"><input type="checkbox" onchange="cardMotion(this.checked)" '+(document.body.classList.contains('stillCards')?'':'checked')+'>Animacja kafelków po najechaniu myszką</label><div class=row>'+btn(icon('Download')+'Zainstaluj grASIArnia','installApp()','blue')+btn(icon('Download')+'Zapisz kopię ZIP','backup()')+btn(icon('Upload')+'Wczytaj kopię','restore.click()')+'<input hidden type=file id=restore multiple accept=".zip" onchange="importZip(this.files)">'+btn('Ostatnie zmiany','undoHistory()')+btn('Kosz ('+d.items.filter(x=>x.deleted).length+')','trash()')+btn('Sprawdź aktualizacje','checkApp(true)')+btn('Zmień hasło','changePassword()')+btn('Wyloguj','logout()')+'</div><p>grASIArnia 6.2.11 • Dane synchronizują się z Supabase. Kopię ZIP możesz zapisać na tym urządzeniu. Kopia zawiera też kosz.</p>';panel5();return}
 if(p===1&&filter&&!a.length){page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count><span class=countBadge>0</span></small>');page.innerHTML+='<div class="empty"><h2>Karton jest pusty</h2>'+btn(icon('Plus')+'Dodaj zdjęcia do '+filter,'add()','blue')+'<p>'+btn('Usuń pusty karton z listy','forgetBox()','danger')+'</p></div>';return}
 if(list&&!filter)page.querySelector('h1').insertAdjacentHTML('beforeend',' <small id=count></small>')
 if((p===3||p===4)&&!filter)return groupSearch(a,key,searchBefore)
